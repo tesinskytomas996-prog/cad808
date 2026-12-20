@@ -1,0 +1,109 @@
+{
+  "schemaVersion": 2,
+  "id": "kvadr-s-otvorem-zaobleny-01",
+  "name": "Kvádr s otvorem a zaoblenými hranami",
+  "units": "mm",
+  "parameters": {
+    "width": {
+      "label": "Šířka",
+      "value": 80,
+      "min": 24,
+      "max": 240,
+      "step": 1,
+      "unit": "mm"
+    },
+    "height": {
+      "label": "Výška",
+      "value": 32,
+      "min": 12,
+      "max": 120,
+      "step": 1,
+      "unit": "mm"
+    },
+    "depth": {
+      "label": "Hloubka",
+      "value": 54,
+      "min": 24,
+      "max": 200,
+      "step": 1,
+      "unit": "mm"
+    },
+    "holeDiameter": {
+      "label": "Průměr díry",
+      "value": 20,
+      "min": 4,
+      "max": 40,
+      "step": 0.5,
+      "unit": "mm"
+    },
+    "filletRadius": {
+      "label": "Poloměr zaoblení",
+      "value": 4,
+      "min": 0.5,
+      "max": 10,
+      "step": 0.5,
+      "unit": "mm"
+    },
+    "holeRadius": {
+      "label": "Poloměr díry (výraz)",
+      "value": 10,
+      "min": 1,
+      "max": 40,
+      "step": 0.5,
+      "unit": "mm",
+      "expression": "holeDiameter / 2"
+    }
+  },
+  "features": [
+    {
+      "id": "base-block",
+      "name": "Základní kvádr",
+      "kind": "box",
+      "enabled": true,
+      "position": [0, "height / 2", 0],
+      "rotationDeg": [0, 0, 0],
+      "material": "aluminum-brushed",
+      "width": "width",
+      "height": "height",
+      "depth": "depth"
+    },
+    {
+      "id": "hole-cylinder",
+      "name": "Válcový otvor",
+      "kind": "cylinder",
+      "enabled": true,
+      "position": [0, "height / 2", 0],
+      "rotationDeg": [0, 0, 0],
+      "material": "steel-anodized",
+      "radius": "holeRadius",
+      "height": "height + 2",
+      "radialSegments": 48
+    },
+    {
+      "id": "block-with-hole",
+      "name": "Odečtení otvoru (Cut)",
+      "kind": "boolean",
+      "enabled": true,
+      "op": "cut",
+      "targetId": "base-block",
+      "toolId": "hole-cylinder",
+      "keepTool": false,
+      "material": "aluminum-brushed"
+    },
+    {
+      "id": "top-edge-fillet",
+      "name": "Zaoblení horních hran",
+      "kind": "fillet",
+      "enabled": true,
+      "targetId": "block-with-hole",
+      "radius": "filletRadius",
+      "material": "aluminum-brushed",
+      "edgeRefs": [
+        {
+          "entityId": "selector:outer-top",
+          "expectedKind": "edge"
+        }
+      ]
+    }
+  ]
+}

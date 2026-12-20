@@ -1,0 +1,177 @@
+schemaVersion: 2
+slots:
+  - schemaVersion: 2
+    id: sliding.carriage_height
+    kind: clearance
+    description_cs: "Konstrukční výška pojezdového vozíku posuvného nebo zdvižně-posuvného křídla nad kolejnicí."
+    unit: mm
+    axis: height
+    sides:
+      - bottom
+      - all
+    families:
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "určuje svislou polohu a odečet výšky posuvného křídla vůči dolní kolejnici"
+    consumers:
+      - formula.sliding_sash_height
+      - stackup.sliding_sash_height
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: sliding.interlock_overlap
+    kind: overlap
+    description_cs: "Překrytí středových zámkových profilů (labyrintového styku) posuvných křídel."
+    unit: mm
+    axis: width
+    sides:
+      - left
+      - right
+      - all
+    families:
+      - sliding
+      - lift_slide
+    dimensionRole: "zvětšuje šířku posuvných křídel o vzájemné přesazení zámkových profilů"
+    consumers:
+      - formula.sliding_sash_width
+      - stackup.sliding_sash_width
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: sliding.rail_clearance
+    kind: clearance
+    description_cs: "Funkční vůle křídla v horní a dolní kolejnici posuvného rámu."
+    unit: mm
+    axis: height
+    sides:
+      - top
+      - bottom
+      - all
+    families:
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zajišťuje bezkolizní vysazení a posuv křídla vodicí kolejnicí"
+    consumers:
+      - formula.sliding_sash_height
+      - stackup.sliding_sash_height
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: sliding.brush_compression
+    kind: process_allowance
+    description_cs: "Jmenovitá vůle / stlačení těsnicího kartáčku mezi křídlem a rámem či zámkovým profilem."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - left
+      - right
+      - all
+    families:
+      - sliding
+      - lift_slide
+    dimensionRole: "koriguje mezeru pro osazení těsnicích kartáčků v posuvných systémech"
+    consumers:
+      - formula.sliding_sash_width
+      - check.brush_compression
+    requiredFor: []
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: door.threshold_clearance
+    kind: clearance
+    description_cs: "Funkční mezera mezi spodní hranou dveřního křídla a prahem (pro prahové těsnění)."
+    unit: mm
+    axis: height
+    sides:
+      - bottom
+    families:
+      - door_hinged
+      - balcony_door
+    dimensionRole: "zmenšuje výšku dveřního křídla nad horní hranou prahu"
+    consumers:
+      - formula.door_sash_height
+      - stackup.door_sash_height
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: door.threshold_height
+    kind: overlap
+    description_cs: "Konstrukční výška prahu nad čistou podlahou nebo základnou rámu dveří."
+    unit: mm
+    axis: height
+    sides:
+      - bottom
+    families:
+      - door_hinged
+      - balcony_door
+    dimensionRole: "ovlivňuje světlou výšku dveřního otvoru od prahu po horní nadpraží"
+    consumers:
+      - formula.door_sash_height
+      - stackup.door_sash_height
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: door.hinge_side_clearance
+    kind: clearance
+    description_cs: "Funkční vůle dveřního křídla na straně závěsů (pantů)."
+    unit: mm
+    axis: width
+    sides:
+      - hinge_side
+    families:
+      - door_hinged
+      - balcony_door
+    dimensionRole: "zmenšuje šířku dveřního křídla na závěsové straně podle typu pantů"
+    consumers:
+      - formula.door_sash_width
+      - stackup.door_sash_width
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: door.lock_side_clearance
+    kind: clearance
+    description_cs: "Funkční vůle dveřního křídla na straně zámku a protiplechu."
+    unit: mm
+    axis: width
+    sides:
+      - lock_side
+    families:
+      - door_hinged
+      - balcony_door
+    dimensionRole: "zmenšuje šířku dveřního křídla na zámkové straně pro bezkolizní zapadnutí střelky"
+    consumers:
+      - formula.door_sash_width
+      - stackup.door_sash_width
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false

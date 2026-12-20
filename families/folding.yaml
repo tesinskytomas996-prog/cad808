@@ -1,0 +1,67 @@
+schemaVersion: 1
+id: folding
+name_cs: "Skládací systém (harmonika)"
+name_en: "Folding system"
+description_cs: "Skládací stěna se závěsnými pojezdovými vozíky v horní a dolní kolejnici a průběžným skládáním křídel."
+kinematics:
+  - folding
+requiredProfileRoles:
+  - frame
+  - sash
+  - glazing_bead
+  - top_rail
+  - bottom_rail
+optionalProfileRoles:
+  - guide_rail
+  - threshold
+  - stop
+  - brush_seal
+  - meeting_stile
+  - adapter
+requiredJointKinds:
+  - corner_45
+  - sliding
+requiredSlots:
+  - sash.clearance
+  - sash.overlap
+  - sliding.carriage_height
+  - sliding.rail_clearance
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - limit.max_sash_weight
+  - limit.max_dimension
+applicableSlots:
+  - sash.clearance
+  - sash.overlap
+  - sliding.carriage_height
+  - sliding.rail_clearance
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - tee.insertion_depth
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - frame.install_gap
+  - limit.max_sash_weight
+  - limit.max_dimension
+requiredOutputs:
+  - cutting_list
+  - glass_list
+  - hardware_prep
+  - bom
+requiredHardwareTypes:
+  - folding_carriage
+  - folding_hinge
+  - shootbolt_lock
+  - handle

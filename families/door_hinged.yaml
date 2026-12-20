@@ -1,0 +1,74 @@
+schemaVersion: 1
+id: door_hinged
+name_cs: "Vchodové pantové dveře"
+name_en: "Hinged entrance door"
+description_cs: "Dveřní systém se závěsy, zadlabacím nebo vícebodovým zámkem, cylindrickou vložkou a prahem."
+kinematics:
+  - hinged_inward
+  - hinged_outward
+requiredProfileRoles:
+  - frame
+  - sash
+  - glazing_bead
+  - threshold
+optionalProfileRoles:
+  - mullion
+  - transom
+  - adapter
+  - sill
+  - coupling
+  - meeting_stile
+  - brush_seal
+requiredJointKinds:
+  - corner_45
+  - tee
+requiredSlots:
+  - sash.clearance
+  - sash.overlap
+  - door.threshold_clearance
+  - door.threshold_height
+  - door.hinge_side_clearance
+  - door.lock_side_clearance
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - tee.insertion_depth
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - limit.max_sash_weight
+  - limit.max_dimension
+applicableSlots:
+  - sash.clearance
+  - sash.overlap
+  - door.threshold_clearance
+  - door.threshold_height
+  - door.hinge_side_clearance
+  - door.lock_side_clearance
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - tee.insertion_depth
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - frame.install_gap
+  - limit.max_sash_weight
+  - limit.max_dimension
+requiredOutputs:
+  - cutting_list
+  - glass_list
+  - hardware_prep
+  - bom
+requiredHardwareTypes:
+  - door_lock
+  - cylinder
+  - door_hinge
+  - door_handle
+  - striker_plate

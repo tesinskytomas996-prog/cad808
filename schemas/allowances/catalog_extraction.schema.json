@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/allowances/catalog_extraction.schema.json",
+  "title": "CatalogAllowanceExtractionBundle",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "documentId",
+    "sourceFile",
+    "fileHash",
+    "textIndex",
+    "candidates",
+    "unrecognizedLines",
+    "reviewQueue"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "documentId": { "type": "string", "minLength": 1 },
+    "sourceFile": { "type": "string", "minLength": 1 },
+    "fileHash": { "type": "string", "minLength": 1 },
+    "textIndex": { "$ref": "#/$defs/catalogTextIndex" },
+    "candidates": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/allowanceCandidate" }
+    },
+    "unrecognizedLines": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/unrecognizedLine" }
+    },
+    "reviewQueue": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/reviewQueueItem" }
+    }
+  },
+  "$defs": {
+    "ambiguityReason": {
+      "type": "string",
+      "enum": [
+        "ocr_o_zero",
+        "ocr_l_one",
+        "decimal_comma_normalized",
+        "ambiguous_unit",
+        "ambiguous_term",
+        "tolerance_format_ambiguous",
+        "range_without_nominal",
+        "missing_side_context",
+        "damaged_page_source"
+      ]
+    },
+    "pageQualityStatus": {
+      "type": "string",
+      "enum": ["ok", "low_quality", "damaged", "empty"]
+    },
+    "pageIndexEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "page",
+        "charCount",
+        "lineCount",
+        "nonEmptyLineCount",
+        "printableRatio",
+        "garbledTokenRatio",
+        "qualityScore",
+        "status",
+        "reasons"
+      ],
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "charCount": { "type": "integer", "minimum": 0 },
+        "lineCount": { "type": "integer", "minimum": 0 },
+        "nonEmptyLineCount": { "type": "integer", "minimum": 0 },
+        "printableRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "garbledTokenRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "qualityScore": { "type": "number", "minimum": 0, "maximum": 1 },
+        "status": { "$ref": "#/$defs/pageQualityStatus" },
+        "reasons": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "catalogTextIndex": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "totalPages",
+        "indexedPages",
+        "emptyPages",
+        "damagedPages",
+        "pageCoverageRatio",
+        "damagedPageRatio",
+        "pages"
+      ],
+      "properties": {
+        "totalPages": { "type": "integer", "minimum": 0 },
+        "indexedPages": { "type": "integer", "minimum": 0 },
+        "emptyPages": { "type": "integer", "minimum": 0 },
+        "damagedPages": { "type": "integer", "minimum": 0 },
+        "pageCoverageRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "damagedPageRatio": { "type": "number", "minimum": 0, "maximum": 1 },
+        "pages": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/pageIndexEntry" }
+        }
+      }
+    },
+    "candidateTolerance": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minus", "plus"],
+          "properties": {
+            "minus": { "type": "number", "minimum": 0 },
+            "plus": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          }
+        },
+        { "type": "null" }
+      ]
+    },
+    "allowanceCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "candidateId",
+        "systemHint",
+        "slotIdHint",
+        "sideHint",
+        "document",
+        "page",
+        "lineNumber",
+        "rawLine",
+        "sourceExcerpt",
+        "rawValueText",
+        "rawUnitText",
+        "normalizedNominal",
+        "normalizedUnit",
+        "normalizedTolerance",
+        "parserConfidence",
+        "ambiguities",
+        "autoApprovalBlocked"
+      ],
+      "properties": {
+        "candidateId": { "type": "string", "minLength": 1 },
+        "systemHint": { "type": ["string", "null"] },
+        "slotIdHint": { "type": ["string", "null"] },
+        "sideHint": { "type": ["string", "null"] },
+        "document": { "type": "string", "minLength": 1 },
+        "page": { "type": "integer", "minimum": 1 },
+        "lineNumber": { "type": "integer", "minimum": 1 },
+        "rawLine": { "type": "string", "minLength": 1 },
+        "sourceExcerpt": { "type": "string", "minLength": 1 },
+        "rawValueText": { "type": "string" },
+        "rawUnitText": { "type": ["string", "null"] },
+        "normalizedNominal": { "type": ["number", "null"] },
+        "normalizedUnit": { "type": ["string", "null"] },
+        "normalizedTolerance": { "$ref": "#/$defs/candidateTolerance" },
+        "parserConfidence": { "type": "string", "enum": ["high", "medium", "low"] },
+        "ambiguities": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ambiguityReason" }
+        },
+        "autoApprovalBlocked": { "const": true }
+      }
+    },
+    "unrecognizedLine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["page", "lineNumber", "rawLine", "reason"],
+      "properties": {
+        "page": { "type": "integer", "minimum": 1 },
+        "lineNumber": { "type": "integer", "minimum": 1 },
+        "rawLine": { "type": "string", "minLength": 1 },
+        "reason": { "type": "string", "minLength": 1 }
+      }
+    },
+    "reviewStatus": {
+      "type": "string",
+      "enum": ["pending", "needs_review", "approved", "rejected"]
+    },
+    "reviewQueueItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reviewId",
+        "candidateId",
+        "systemId",
+        "slotId",
+        "side",
+        "reviewStatus",
+        "reviewedBy",
+        "reviewedAt",
+        "decisionNote",
+        "autoApproved",
+        "sourceDocument",
+        "sourcePage",
+        "sourceExcerpt"
+      ],
+      "properties": {
+        "reviewId": { "type": "string", "minLength": 1 },
+        "candidateId": { "type": "string", "minLength": 1 },
+        "systemId": { "type": "string", "minLength": 1 },
+        "slotId": { "type": ["string", "null"] },
+        "side": { "type": "string", "minLength": 1 },
+        "reviewStatus": { "$ref": "#/$defs/reviewStatus" },
+        "reviewedBy": { "type": ["string", "null"] },
+        "reviewedAt": { "type": ["string", "null"] },
+        "decisionNote": { "type": "string" },
+        "autoApproved": { "const": false },
+        "sourceDocument": { "type": "string", "minLength": 1 },
+        "sourcePage": { "type": "integer", "minimum": 1 },
+        "sourceExcerpt": { "type": "string", "minLength": 1 }
+      }
+    }
+  }
+}

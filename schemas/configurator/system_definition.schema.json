@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/configurator/system_definition.schema.json",
+  "title": "SystemDefinition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name",
+    "family",
+    "variant",
+    "version",
+    "isFixture",
+    "catalogStatus",
+    "purposeNote",
+    "source",
+    "frameDepth_mm",
+    "sashDepth_mm",
+    "profileRoles",
+    "allowanceSetRef",
+    "stockLength_mm",
+    "sawKerf_mm",
+    "constraints",
+    "expressions",
+    "joints",
+    "meta"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "name": { "type": "string", "minLength": 1 },
+    "family": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$"
+    },
+    "variant": {
+      "type": ["string", "null"]
+    },
+    "version": { "type": "string", "minLength": 1 },
+    "isFixture": { "type": "boolean" },
+    "catalogStatus": {
+      "type": "string",
+      "enum": ["verified", "unverified_awaiting_catalog", "fixture"]
+    },
+    "purposeNote": { "type": "string" },
+    "source": {
+      "$ref": "#/$defs/catalogSource"
+    },
+    "frameDepth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "sashDepth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "profileRoles": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "frame": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "sash": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "mullion": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "transom": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "glazing_bead": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "adapter": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "threshold": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "sill": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "coupling": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "rail": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "guide_rail": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "top_rail": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "bottom_rail": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "interlock": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "stop": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "brush_seal": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } },
+        "meeting_stile": { "type": "array", "items": { "$ref": "#/$defs/roleProfileEntry" } }
+      }
+    },
+    "allowanceSetRef": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stockLength_mm": { "$ref": "#/$defs/sourcedValue" },
+    "sawKerf_mm": { "$ref": "#/$defs/sourcedValue" },
+    "constraints": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "minWidth_mm",
+        "maxWidth_mm",
+        "minHeight_mm",
+        "maxHeight_mm",
+        "minSashWidth_mm",
+        "maxSashWidth_mm",
+        "minSashHeight_mm",
+        "maxSashHeight_mm",
+        "maxSashWeight_kg",
+        "maxGlassArea_m2",
+        "maxGlassWidth_mm",
+        "maxGlassHeight_mm",
+        "minGlassThickness_mm",
+        "maxGlassThickness_mm"
+      ],
+      "properties": {
+        "minWidth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxWidth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "minHeight_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxHeight_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "minSashWidth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxSashWidth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "minSashHeight_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxSashHeight_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxSashWeight_kg": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxGlassArea_m2": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxGlassWidth_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxGlassHeight_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "minGlassThickness_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "maxGlassThickness_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 }
+      }
+    },
+    "expressions": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "minLength": 1 }
+    },
+    "joints": {
+      "type": "array",
+      "items": { "$ref": "./joint_definition.schema.json" }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "migratedFrom": { "type": ["integer", "null"] },
+        "migratedAt": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "catalogSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "pages", "hash"],
+      "properties": {
+        "document": { "type": ["string", "null"] },
+        "pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "hash": { "type": ["string", "null"] }
+      }
+    },
+    "sourcedValue": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "source", "note"],
+      "properties": {
+        "value": { "type": ["number", "null"] },
+        "source": { "$ref": "#/$defs/catalogSource" },
+        "note": { "type": "string" }
+      }
+    },
+    "roleProfileEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "code",
+        "usage",
+        "side",
+        "cutOrientation",
+        "requiredFaceRefs",
+        "note"
+      ],
+      "properties": {
+        "code": { "type": ["string", "null"] },
+        "usage": { "type": "string" },
+        "side": { "type": "string", "enum": ["outer", "inner", "both"] },
+        "cutOrientation": { "type": "string" },
+        "requiredFaceRefs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

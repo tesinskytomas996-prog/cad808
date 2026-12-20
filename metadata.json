@@ -1,0 +1,8 @@
+{
+  "name": "Remix Parametric CAD Engine",
+  "description": "Webový parametrický CAD engine s oddělenými vrstvami data, kernel (Web Worker), render (Three.js), app a extensions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

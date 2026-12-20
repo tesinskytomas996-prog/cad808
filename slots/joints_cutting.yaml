@@ -1,0 +1,163 @@
+schemaVersion: 2
+slots:
+  - schemaVersion: 2
+    id: mitre.cut_compensation
+    kind: process_allowance
+    description_cs: "Korekce řezné délky při pokosovém řezu 45° (např. přídavek na rohový spoj / těsnění)."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - left
+      - right
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "koriguje jmenovitou řeznou délku prutu s pokosovým spojem"
+    consumers:
+      - formula.frame_cut_length
+      - formula.sash_cut_length
+      - output.exact_cuts
+      - output.export_saw
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: true
+
+  - schemaVersion: 2
+    id: tee.insertion_depth
+    kind: overlap
+    description_cs: "Zapuštění nebo čelní přídavek T-spojky sloupku/příčníku (konturové frézování konce)."
+    unit: mm
+    axis: both
+    sides:
+      - left
+      - right
+      - top
+      - bottom
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "přičítá se ke světlé vzdálenosti mezi profily pro určení řezné délky sloupku nebo příčníku"
+    consumers:
+      - formula.mullion_length
+      - formula.transom_length
+      - output.exact_cuts
+      - output.export_saw
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: stock.length
+    kind: limit
+    description_cs: "Standardní skladová délka surové tyče hliníkového profilu z katalogu."
+    unit: mm
+    axis: none
+    sides:
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "určuje maximální využitelnou délku tyče při nářezovém plánu"
+    consumers:
+      - output.cutting_optimization
+    requiredFor:
+      - cutting_optimization
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: saw.kerf
+    kind: process_allowance
+    description_cs: "Šířka prořezu pilového kotouče odečítaná mezi sousedními řezy na tyči."
+    unit: mm
+    axis: none
+    sides:
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zvyšuje spotřebu tyče o šířku řezu při optimalizaci nářezu"
+    consumers:
+      - output.cutting_optimization
+      - output.export_saw
+    requiredFor:
+      - cutting_optimization
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: cut.tolerance_length
+    kind: tolerance
+    description_cs: "Povolená výrobní délková tolerance řezu na pile."
+    unit: mm
+    axis: both
+    sides:
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "určuje toleranční pásmo délky řezaného profilu v řetězci i při výstupu na pilu"
+    consumers:
+      - stackup.sash_dimension
+      - stackup.glazing_bead_length
+      - output.exact_cuts
+      - output.export_saw
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: cut.tolerance_angle
+    kind: tolerance
+    description_cs: "Povolená výrobní úhlová odchylka pokosového nebo kolmého řezu."
+    unit: deg
+    axis: none
+    sides:
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "vyjadřuje povolenou úhlovou odchylku řezu pro kontrolu kvality rohových spojů"
+    consumers:
+      - output.exact_cuts
+      - output.export_saw
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false

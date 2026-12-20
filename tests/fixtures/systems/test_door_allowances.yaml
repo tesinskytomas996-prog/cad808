@@ -1,0 +1,388 @@
+schemaVersion: 2
+systemId: TEST_DOOR
+systemName: "FIXTURA Testovací dveřní systém"
+isFixture: true
+fixtureWarning: "POUZE TESTOVACÍ FIXTURA"
+profileMaxWidthHint_mm: 130
+rounding:
+  cutLength:
+    step: 0.5
+    mode: nearest
+    unit: mm
+    source:
+      document: "TEST_FIXTURE_DOOR"
+      page: 1
+      figure_or_table: null
+      fileHash: null
+    note: "FIXTURA"
+  cutAngle_deg:
+    step: 0.1
+    mode: nearest
+    unit: deg
+    source:
+      document: "TEST_FIXTURE_DOOR"
+      page: 1
+      figure_or_table: null
+      fileHash: null
+    note: "FIXTURA"
+  glassSize:
+    step: 1
+    mode: down
+    unit: mm
+    source:
+      document: "TEST_FIXTURE_DOOR"
+      page: 1
+      figure_or_table: null
+      fileHash: null
+    note: "FIXTURA"
+entries:
+  - slotId: sash.clearance
+    side: all
+    value:
+      nominal: 4.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 1
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: sash.overlap
+    side: all
+    value:
+      nominal: 8.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 1
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: door.threshold_clearance
+    side: bottom
+    value:
+      nominal: 6.0
+      tolerance:
+        minus: 0.5
+        plus: 0.5
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 2
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: door.threshold_height
+    side: bottom
+    value:
+      nominal: 20.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 2
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: door.hinge_side_clearance
+    side: hinge_side
+    value:
+      nominal: 4.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 2
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: door.lock_side_clearance
+    side: lock_side
+    value:
+      nominal: 5.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 2
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: glazing.edge_clearance
+    side: all
+    value:
+      nominal: 5.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 3
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: glass.bite
+    side: all
+    value:
+      nominal: 14.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 3
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: glass.size_tolerance
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 1.0
+        plus: 1.0
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 3
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: bead.length_reduction
+    side: all
+    value:
+      nominal: 1.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 3
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: mitre.cut_compensation
+    side: all
+    value:
+      nominal: 0.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 3
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: tee.insertion_depth
+    side: all
+    value:
+      nominal: 0.0
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 3
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: stock.length
+    side: all
+    value:
+      nominal: 6500
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 4
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: saw.kerf
+    side: all
+    value:
+      nominal: 4.5
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 4
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: cut.tolerance_length
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 0.2
+        plus: 0.2
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 4
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: cut.tolerance_angle
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 0.1
+        plus: 0.1
+      unit: deg
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 4
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: limit.max_sash_weight
+    side: all
+    value:
+      nominal: 160
+      tolerance: null
+      unit: kg
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 5
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: limit.max_dimension
+    side: all
+    value:
+      nominal: 2500
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_DOOR"
+        page: 5
+        figure_or_table: null
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"

@@ -1,0 +1,266 @@
+schemaVersion: 2
+systemId: cor4200
+systemName: "COR 4200"
+isFixture: false
+fixtureWarning: null
+profileMaxWidthHint_mm: null
+rounding:
+  cutLength:
+    step: null
+    mode: null
+    unit: mm
+    source:
+      document: null
+      page: null
+      figure_or_table: null
+      fileHash: null
+    note: "Doplnit pravidlo zaokrouhlení řezné délky."
+  cutAngle_deg:
+    step: null
+    mode: null
+    unit: deg
+    source:
+      document: null
+      page: null
+      figure_or_table: null
+      fileHash: null
+    note: "Doplnit pravidlo zaokrouhlení úhlu řezu."
+  glassSize:
+    step: null
+    mode: null
+    unit: mm
+    source:
+      document: null
+      page: null
+      figure_or_table: null
+      fileHash: null
+    note: "Doplnit pravidlo zaokrouhlení rozměru skla."
+entries:
+  - slotId: sash.clearance
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: sliding.carriage_height
+    side: bottom
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: sliding.interlock_overlap
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: sliding.rail_clearance
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: glazing.edge_clearance
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: glass.bite
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: glass.size_tolerance
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na normu skla."
+  - slotId: bead.length_reduction
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: mitre.cut_compensation
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: stock.length
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200."
+  - slotId: saw.kerf
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na parametry pily."
+  - slotId: cut.tolerance_length
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na toleranci řezu."
+  - slotId: cut.tolerance_angle
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na úhlovou toleranci řezu."
+  - slotId: limit.max_sash_weight
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na katalog COR 4200 a tabulku vozíků."
+  - slotId: limit.max_dimension
+    side: all
+    value: null
+    applicability: {}
+    provenance:
+      status: missing
+      source:
+        document: null
+        page: null
+        figure_or_table: null
+        fileHash: null
+      enteredBy: null
+      enteredAt: null
+      overrideBy: null
+      note: "Čeká na diagram použitelnosti COR 4200."
+meta:
+  migratedFrom: null
+  migratedAt: null

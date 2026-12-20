@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: hw_door_multi_lock
+name_cs: Vícebodový dveřní zámek s bezpečnostními západkami
+name_en: Multi-point door lock with security latches
+kind: door_lock
+compatibleFamilies: [door_hinged, balcony_door]
+weightLimit_kg: 160
+dimensions_mm:
+  width: 24
+  depth: 50
+  length: 2200
+machiningOps:
+  - operation: milling_lock_faceplate
+    width_mm: 24
+    length_mm: 2200
+    depth_mm: 3.5
+  - operation: drill_cylinder_hole
+    diameter_mm: 17
+    depth_mm: 50
+    position_from_bottom_mm: 950
+source:
+  document: Cortizo Door Hardware Catalog
+  pages: [42, 43]
+  hash: null

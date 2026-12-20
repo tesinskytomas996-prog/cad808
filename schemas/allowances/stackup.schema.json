@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/allowances/stackup.schema.json",
+  "title": "AllowanceStackUp",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["chainId", "label_cs", "unit", "terms"],
+  "properties": {
+    "chainId": { "type": "string", "minLength": 1 },
+    "label_cs": { "type": "string", "minLength": 1 },
+    "unit": { "type": "string", "enum": ["mm", "deg"] },
+    "terms": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/stackUpTerm" }
+    }
+  },
+  "$defs": {
+    "allowanceSide": {
+      "type": "string",
+      "enum": ["top", "bottom", "left", "right", "hinge_side", "lock_side", "all"]
+    },
+    "toleranceSpec": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minus", "plus"],
+          "properties": {
+            "minus": { "type": "number", "minimum": 0 },
+            "plus": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          }
+        }
+      ]
+    },
+    "stackUpTerm": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "slotId", "sign", "multiplier"],
+          "properties": {
+            "kind": { "const": "slot" },
+            "label": { "type": "string" },
+            "slotId": { "type": "string", "minLength": 1 },
+            "side": { "$ref": "#/$defs/allowanceSide" },
+            "sign": { "type": "integer", "enum": [1, -1] },
+            "multiplier": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "label", "nominal", "tolerance", "sign", "multiplier"],
+          "properties": {
+            "kind": { "const": "constant" },
+            "label": { "type": "string", "minLength": 1 },
+            "nominal": { "type": "number" },
+            "tolerance": {
+              "oneOf": [
+                { "$ref": "#/$defs/toleranceSpec" },
+                { "type": "null" }
+              ]
+            },
+            "sign": { "type": "integer", "enum": [1, -1] },
+            "multiplier": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        }
+      ]
+    }
+  }
+}

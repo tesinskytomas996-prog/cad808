@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/systems/systems_validation.schema.json",
+  "title": "SystemMatrixValidationIssue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "severity", "path", "message_cs", "message_en", "hint"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "E_FAMILY_UNKNOWN",
+        "E_FAMILY_DUPLICATE",
+        "E_PROFILE_INTERFACE_MISSING",
+        "E_GROOVE_STANDARD_UNKNOWN",
+        "E_HARDWARE_INCOMPATIBLE",
+        "E_HARDWARE_WEIGHT_LIMIT",
+        "E_HARDWARE_RANGE",
+        "E_PREPARATION_POSITION_UNRESOLVED",
+        "E_SYSTEM_DATA_MISSING",
+        "E_SYSTEM_DUPLICATE_ID",
+        "E_TEST_SYSTEM_IN_PROD",
+        "E_JOINT_REF_MISSING",
+        "E_SLOT_UNDEFINED",
+        "E_ALLOWANCE_MISSING",
+        "E_EXPRESSION_INVALID",
+        "E_YAML_PARSE",
+        "E_SCHEMA_INVALID",
+        "E_MIGRATION_FAILED",
+        "W_COMPATIBILITY_UNKNOWN",
+        "W_HARDWARE_UNVERIFIED",
+        "W_APPROXIMATE_RESULT",
+        "W_SYSTEM_SOURCE_UNVERIFIED"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["error", "warning"]
+    },
+    "path": { "type": "string", "minLength": 1 },
+    "message_cs": { "type": "string", "minLength": 1 },
+    "message_en": { "type": "string", "minLength": 1 },
+    "hint": { "type": "string" }
+  }
+}

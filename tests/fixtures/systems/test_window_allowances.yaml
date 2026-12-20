@@ -1,0 +1,329 @@
+schemaVersion: 2
+systemId: TEST_WINDOW
+systemName: "FIXTURA Testovací okenní systém"
+isFixture: true
+fixtureWarning: "POUZE TESTOVACÍ FIXTURA — nejedná se o údaje Cortizo."
+profileMaxWidthHint_mm: 120
+rounding:
+  cutLength:
+    step: 0.5
+    mode: nearest
+    unit: mm
+    source:
+      document: "TEST_FIXTURE_ONLY"
+      page: 1
+      figure_or_table: "Tab. T1"
+      fileHash: null
+    note: "FIXTURA"
+  cutAngle_deg:
+    step: 0.1
+    mode: nearest
+    unit: deg
+    source:
+      document: "TEST_FIXTURE_ONLY"
+      page: 1
+      figure_or_table: "Tab. T1"
+      fileHash: null
+    note: "FIXTURA"
+  glassSize:
+    step: 1
+    mode: down
+    unit: mm
+    source:
+      document: "TEST_FIXTURE_ONLY"
+      page: 1
+      figure_or_table: "Tab. T1"
+      fileHash: null
+    note: "FIXTURA"
+entries:
+  - slotId: sash.clearance
+    side: all
+    value:
+      nominal: 4.0
+      tolerance:
+        minus: 0.2
+        plus: 0.2
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 1
+        figure_or_table: "T1"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "Obecná vůle křídla (FIXTURA)"
+  - slotId: sash.clearance
+    side: top
+    value:
+      nominal: 3.5
+      tolerance:
+        minus: 0.1
+        plus: 0.2
+      unit: mm
+      expr: null
+    applicability:
+      openingType: "tilt_turn"
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 1
+        figure_or_table: "T1b"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "Specifičtější horní vůle pro tilt_turn (FIXTURA)"
+  - slotId: sash.overlap
+    side: all
+    value:
+      nominal: 8.0
+      tolerance:
+        minus: 0.1
+        plus: 0.3
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 1
+        figure_or_table: "T2"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: glazing.edge_clearance
+    side: all
+    value:
+      nominal: 5.0
+      tolerance:
+        minus: 0.5
+        plus: 0.5
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 2
+        figure_or_table: "T3"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: glass.bite
+    side: all
+    value:
+      nominal: 14.0
+      tolerance:
+        minus: 0.3
+        plus: 0.3
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 2
+        figure_or_table: "T3"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: glass.size_tolerance
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 1.0
+        plus: 1.0
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 2
+        figure_or_table: "EN 1279"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: bead.length_reduction
+    side: all
+    value:
+      nominal: 1.0
+      tolerance:
+        minus: 0.2
+        plus: 0.2
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 3
+        figure_or_table: "T4"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: mitre.cut_compensation
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 0.1
+        plus: 0.1
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 3
+        figure_or_table: "T4"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: stock.length
+    side: all
+    value:
+      nominal: 6500
+      tolerance:
+        minus: 0
+        plus: 50
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 4
+        figure_or_table: "T5"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: saw.kerf
+    side: all
+    value:
+      nominal: 4.5
+      tolerance:
+        minus: 0.1
+        plus: 0.1
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 4
+        figure_or_table: "T5"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: cut.tolerance_length
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 0.2
+        plus: 0.2
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 4
+        figure_or_table: "T5"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: cut.tolerance_angle
+    side: all
+    value:
+      nominal: 0.0
+      tolerance:
+        minus: 0.1
+        plus: 0.1
+      unit: deg
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 4
+        figure_or_table: "T5"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: limit.max_sash_weight
+    side: all
+    value:
+      nominal: 120
+      tolerance: null
+      unit: kg
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 5
+        figure_or_table: "T6"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"
+  - slotId: limit.max_dimension
+    side: all
+    value:
+      nominal: 2400
+      tolerance: null
+      unit: mm
+      expr: null
+    applicability: {}
+    provenance:
+      status: verified
+      source:
+        document: "TEST_FIXTURE_ONLY"
+        page: 5
+        figure_or_table: "T6"
+        fileHash: null
+      enteredBy: "Ing. Jan Novák"
+      enteredAt: "2026-01-10T10:00:00Z"
+      overrideBy: null
+      note: "FIXTURA"

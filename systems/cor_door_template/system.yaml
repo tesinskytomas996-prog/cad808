@@ -1,0 +1,85 @@
+schemaVersion: 3
+id: cor_door_template
+name: "Cortizo dveřní systém (šablona — řadu doplnit z katalogu)"
+family: door_hinged
+variant: null
+version: "0.0.0-template"
+isFixture: false
+catalogStatus: unverified_awaiting_catalog
+purposeNote: "Šablona vchodového pantového dveřního systému Cortizo — přesné označení dveřní řady, kódy profilů, práh a veškeré vůle doplnit výhradně z katalogu."
+source:
+  document: null
+  pages: []
+  hash: null
+frameDepth_mm: null
+sashDepth_mm: null
+profileRoles:
+  frame:
+    - code: null
+      usage: "dveřní rám — kód doplnit z katalogu Cortizo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+        - REF_MITER_INNER
+      note: "Hodnota chybí."
+  sash:
+    - code: null
+      usage: "dveřní křídlo — kód doplnit z katalogu Cortizo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+        - REF_MITER_INNER
+      note: "Hodnota chybí."
+  glazing_bead:
+    - code: null
+      usage: "zasklívací lišta pro výplň/sklo — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_GLAZING_BASE
+      note: "Hodnota chybí."
+  threshold:
+    - code: null
+      usage: "dveřní práh — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_THRESHOLD_TOP
+      note: "Hodnota chybí."
+allowanceSetRef: "systems/cor_door_template/allowances.yaml"
+stockLength_mm:
+  value: null
+  source:
+    document: null
+    pages: []
+    hash: null
+  note: "Doplnit z katalogu."
+sawKerf_mm:
+  value: null
+  source:
+    document: null
+    pages: []
+    hash: null
+  note: "Doplnit dle pily."
+constraints:
+  minWidth_mm: null
+  maxWidth_mm: null
+  minHeight_mm: null
+  maxHeight_mm: null
+  minSashWidth_mm: null
+  maxSashWidth_mm: null
+  minSashHeight_mm: null
+  maxSashHeight_mm: null
+  maxSashWeight_kg: null
+  maxGlassArea_m2: null
+  maxGlassWidth_mm: null
+  maxGlassHeight_mm: null
+  minGlassThickness_mm: null
+  maxGlassThickness_mm: null
+expressions: {}
+joints: []
+meta:
+  migratedFrom: null
+  migratedAt: null

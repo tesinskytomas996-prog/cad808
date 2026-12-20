@@ -1,0 +1,71 @@
+schemaVersion: 1
+id: lift_slide
+name_cs: "Zdvižně-posuvný systém"
+name_en: "Lift-and-slide system"
+description_cs: "Zdvižně-posuvná portálová sestava s pojezdovými vozíky, zdvižným mechanismem, labyrintem a dorazy."
+kinematics:
+  - lift_slide_left
+  - lift_slide_right
+requiredProfileRoles:
+  - frame
+  - sash
+  - glazing_bead
+  - guide_rail
+  - interlock
+  - stop
+  - brush_seal
+optionalProfileRoles:
+  - rail
+  - top_rail
+  - bottom_rail
+  - threshold
+  - adapter
+  - meeting_stile
+requiredJointKinds:
+  - corner_45
+  - sliding
+requiredSlots:
+  - sash.clearance
+  - sliding.carriage_height
+  - sliding.interlock_overlap
+  - sliding.rail_clearance
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - limit.max_sash_weight
+  - limit.max_dimension
+applicableSlots:
+  - sash.clearance
+  - sliding.carriage_height
+  - sliding.interlock_overlap
+  - sliding.rail_clearance
+  - sliding.brush_compression
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - tee.insertion_depth
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - frame.install_gap
+  - limit.max_sash_weight
+  - limit.max_dimension
+requiredOutputs:
+  - cutting_list
+  - glass_list
+  - hardware_prep
+  - bom
+requiredHardwareTypes:
+  - lift_slide_gear
+  - lift_slide_carriage
+  - lift_slide_handle
+  - locking_bolt

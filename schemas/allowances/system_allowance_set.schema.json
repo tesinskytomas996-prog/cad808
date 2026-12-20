@@ -1,0 +1,182 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/allowances/system_allowance_set.schema.json",
+  "title": "SystemAllowanceSet",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "systemId",
+    "systemName",
+    "isFixture",
+    "rounding",
+    "entries"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "systemId": { "type": "string", "minLength": 1 },
+    "systemName": { "type": "string", "minLength": 1 },
+    "isFixture": { "type": "boolean" },
+    "fixtureWarning": { "type": ["string", "null"] },
+    "profileMaxWidthHint_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "rounding": { "$ref": "#/$defs/roundingConfig" },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/systemAllowanceEntry" }
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "migratedFrom": { "type": ["integer", "null"] },
+        "migratedAt": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "allowanceSide": {
+      "type": "string",
+      "enum": ["top", "bottom", "left", "right", "hinge_side", "lock_side", "all"]
+    },
+    "allowanceUnit": {
+      "type": "string",
+      "enum": ["mm", "deg", "kg", "m2", "pct", "pcs"]
+    },
+    "toleranceSpec": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["minus", "plus"],
+          "properties": {
+            "minus": { "type": "number", "minimum": 0 },
+            "plus": { "type": "number", "minimum": 0 }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["min", "max"],
+          "properties": {
+            "min": { "type": "number" },
+            "max": { "type": "number" }
+          }
+        }
+      ]
+    },
+    "valueSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nominal", "tolerance", "unit"],
+      "properties": {
+        "nominal": { "type": "number" },
+        "tolerance": {
+          "oneOf": [
+            { "$ref": "#/$defs/toleranceSpec" },
+            { "type": "null" }
+          ]
+        },
+        "unit": { "$ref": "#/$defs/allowanceUnit" },
+        "expr": { "type": ["string", "null"] }
+      }
+    },
+    "numericRange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "min": { "type": ["number", "null"] },
+        "max": { "type": ["number", "null"] }
+      }
+    },
+    "applicabilityCondition": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "openingType": { "type": ["string", "null"] },
+        "sashType": { "type": ["string", "null"] },
+        "hardwareSystem": { "type": ["string", "null"] },
+        "glassThickness_mm": { "$ref": "#/$defs/numericRange" },
+        "sashWidth_mm": { "$ref": "#/$defs/numericRange" },
+        "sashHeight_mm": { "$ref": "#/$defs/numericRange" },
+        "finish": { "type": ["string", "null"] },
+        "systemVariant": { "type": ["string", "null"] }
+      }
+    },
+    "allowanceSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "page", "figure_or_table", "fileHash"],
+      "properties": {
+        "document": { "type": ["string", "null"] },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "figure_or_table": { "type": ["string", "null"] },
+        "fileHash": { "type": ["string", "null"] }
+      }
+    },
+    "allowanceProvenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "source", "enteredBy", "enteredAt", "note"],
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["verified", "from_catalog", "needs_review", "missing"]
+        },
+        "source": { "$ref": "#/$defs/allowanceSource" },
+        "enteredBy": { "type": ["string", "null"] },
+        "enteredAt": { "type": ["string", "null"] },
+        "overrideBy": { "type": ["string", "null"] },
+        "note": { "type": "string" }
+      }
+    },
+    "systemAllowanceEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slotId", "value", "applicability", "provenance"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "slotId": { "type": "string", "minLength": 1 },
+        "side": { "$ref": "#/$defs/allowanceSide" },
+        "value": {
+          "oneOf": [
+            { "$ref": "#/$defs/valueSpec" },
+            { "type": "null" }
+          ]
+        },
+        "applicability": { "$ref": "#/$defs/applicabilityCondition" },
+        "provenance": { "$ref": "#/$defs/allowanceProvenance" }
+      }
+    },
+    "roundingMode": {
+      "type": "string",
+      "enum": ["nearest", "up", "down"]
+    },
+    "roundingRuleItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["step", "mode", "unit", "source", "note"],
+      "properties": {
+        "step": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "mode": {
+          "oneOf": [
+            { "$ref": "#/$defs/roundingMode" },
+            { "type": "null" }
+          ]
+        },
+        "unit": { "type": "string", "enum": ["mm", "deg"] },
+        "source": { "$ref": "#/$defs/allowanceSource" },
+        "note": { "type": "string" }
+      }
+    },
+    "roundingConfig": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cutLength", "cutAngle_deg", "glassSize"],
+      "properties": {
+        "cutLength": { "$ref": "#/$defs/roundingRuleItem" },
+        "cutAngle_deg": { "$ref": "#/$defs/roundingRuleItem" },
+        "glassSize": { "$ref": "#/$defs/roundingRuleItem" }
+      }
+    }
+  }
+}

@@ -1,0 +1,20 @@
+schemaVersion: 1
+id: hw_roller_heavy
+name_cs: Těžký pojezdový vozík pro posuvné systémy
+name_en: Heavy roller carriage for sliding systems
+kind: roller_carriage
+compatibleFamilies: [sliding, lift_slide]
+weightLimit_kg: 200
+dimensions_mm:
+  width: 28
+  height: 45
+  length: 160
+machiningOps:
+  - operation: milling_carriage_pocket
+    width_mm: 28
+    length_mm: 162
+    depth_mm: 35
+source:
+  document: Cortizo Sliding Hardware Catalog
+  pages: [28]
+  hash: null

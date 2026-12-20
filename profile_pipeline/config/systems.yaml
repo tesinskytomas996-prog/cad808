@@ -1,0 +1,13 @@
+# Konfigurovatelný seznam podporovaných profilových systémů (ne tvrdě zakódováno v logice).
+allowed_systems:
+  - COR2000
+  - COR60
+  - COR70
+
+# Očekávané rozsahy stavebních hloubek [min_mm, max_mm] podle systému a typu profilu.
+# Pokud je mapa prázdná, kontrola hloubky podle systému se přeskočí s varováním (nic se nevymýšlí).
+expected_depths_mm:
+  COR2000:frame: [40, 50]
+  COR60:frame: [58, 65]
+  COR60:transom: [58, 65]
+  COR70:frame: [68, 76]

@@ -1,0 +1,75 @@
+schemaVersion: 2
+slots:
+  - schemaVersion: 2
+    id: frame.install_gap
+    kind: clearance
+    description_cs: "Montážní připojovací spára mezi vnějším okrajem rámu a stavebním otvorem."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - left
+      - right
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zmenšuje výrobní rozměr rámu oproti čistému stavebnímu otvoru"
+    consumers:
+      - formula.frame_outer_width
+      - formula.frame_outer_height
+    requiredFor: []
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: limit.max_sash_weight
+    kind: limit
+    description_cs: "Maximální povolená hmotnost křídla podle katalogu systému a použitého kování."
+    unit: kg
+    axis: none
+    sides:
+      - all
+    families:
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "omezuje přípustnou hmotnost zaskleného křídla v kontrole proveditelnosti a simulaci"
+    consumers:
+      - check.sash_weight_limit
+      - output.simulation
+    requiredFor:
+      - simulation
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: limit.max_dimension
+    kind: limit
+    description_cs: "Maximální povolený rozměr prvku nebo křídla definovaný v katalogu systému."
+    unit: mm
+    axis: both
+    sides:
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "omezuje maximální přípustnou šířku nebo výšku rámu či křídla"
+    consumers:
+      - check.max_dimension_limit
+      - output.simulation
+    requiredFor:
+      - simulation
+    allowNegative: false

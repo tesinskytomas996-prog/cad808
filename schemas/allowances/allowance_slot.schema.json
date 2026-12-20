@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/allowances/allowance_slot.schema.json",
+  "title": "AllowanceSlotCatalog",
+  "oneOf": [
+    { "$ref": "#/$defs/allowanceSlot" },
+    { "$ref": "#/$defs/allowanceSlotBundle" }
+  ],
+  "$defs": {
+    "slotKind": {
+      "type": "string",
+      "enum": ["clearance", "overlap", "tolerance", "limit", "process_allowance"]
+    },
+    "slotUnit": {
+      "type": "string",
+      "enum": ["mm", "deg", "kg", "m2", "pct", "pcs"]
+    },
+    "slotAxis": {
+      "type": "string",
+      "enum": ["width", "height", "both", "none"]
+    },
+    "slotSide": {
+      "type": "string",
+      "enum": ["top", "bottom", "left", "right", "hinge_side", "lock_side", "all"]
+    },
+    "outputTarget": {
+      "type": "string",
+      "enum": ["exact_cuts", "glass_order", "cutting_optimization", "simulation", "export_saw"]
+    },
+    "allowanceSlot": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schemaVersion",
+        "id",
+        "kind",
+        "description_cs",
+        "unit",
+        "axis",
+        "sides",
+        "families",
+        "dimensionRole",
+        "consumers",
+        "requiredFor",
+        "allowNegative"
+      ],
+      "properties": {
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "id": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$" },
+        "kind": { "$ref": "#/$defs/slotKind" },
+        "description_cs": { "type": "string", "minLength": 1 },
+        "unit": { "$ref": "#/$defs/slotUnit" },
+        "axis": { "$ref": "#/$defs/slotAxis" },
+        "sides": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/slotSide" }
+        },
+        "families": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9_]+$" }
+        },
+        "dimensionRole": { "type": "string", "minLength": 1 },
+        "consumers": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "requiredFor": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/outputTarget" }
+        },
+        "allowNegative": { "type": "boolean" }
+      }
+    },
+    "allowanceSlotBundle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["schemaVersion", "slots"],
+      "properties": {
+        "schemaVersion": { "type": "integer", "minimum": 1 },
+        "slots": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/allowanceSlot" }
+        }
+      }
+    }
+  }
+}

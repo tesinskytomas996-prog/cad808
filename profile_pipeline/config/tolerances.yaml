@@ -1,0 +1,29 @@
+# Konfigurace tolerancí pro profile_pipeline (KROK 16 & 16B)
+# Výchozí hodnoty vycházejí z výrobních a CAD norem; NIKDY se neupravují jen kvůli průchodu testů.
+
+# Maximální povolená mezera mezi koncovými body uzavřené smyčky v DXF [mm].
+contour_closure_mm: 0.01
+
+# Výchozí přípustná odchylka hmotnosti spočtené z plochy průřezu (× 2,7 g/cm³) vůči katalogu [%].
+# Odůvodnění: výrobní tolerance tloušťky stěn hliníkových výlisků dle ČSN EN 12020-2 (±3 %).
+weight_deviation_pct: 3.0
+
+# Tolerance pro shodu nominalDepth_mm s jedním z rozměrů obálky [mm].
+# Odůvodnění: zaokrouhlení kót v katalogu a drobná drážka těsnění do 0,5 mm.
+depth_deviation_mm: 0.5
+
+# Prahová odchylka pro varování W_SURFACE_DEVIATION [%].
+# Vydává VŽDY jen varování (nikdy chybu), protože definice katalogového povrchu (vnější vs. celý obvod) není ověřena.
+surface_deviation_pct: 10.0
+
+# Maximální tětivová odchylka při převodu SPLINE na úsečky [mm].
+spline_approximation_mm: 0.02
+
+# Maximální tětivová odchylka při převodu ELLIPSE na úsečky [mm].
+ellipse_approximation_mm: 0.02
+
+# Minimální povolená délka segmentu [mm]; kratší segment vyvolá E_ZERO_LENGTH_SEGMENT.
+zero_segment_mm: 0.000001
+
+# Regulární výraz pro extrakci kódu profilu z názvu souboru DXF (skupina 1).
+file_code_regex: "^([A-Za-z0-9_-]+)\\.dxf$"

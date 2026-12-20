@@ -1,0 +1,11 @@
+# Produkční bezpečnostní hlavičky pro podporu SharedArrayBuffer ve worker poolech
+# a správný MIME typ pro streaming kompilaci WebAssembly (.wasm).
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+  Cross-Origin-Resource-Policy: same-origin
+  X-Content-Type-Options: nosniff
+
+/*.wasm
+  Content-Type: application/wasm
+  Cache-Control: public, max-age=31536000, immutable

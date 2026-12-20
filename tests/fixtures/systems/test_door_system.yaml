@@ -1,0 +1,105 @@
+schemaVersion: 3
+id: TEST_DOOR
+name: "FIXTURA Testovací dveřní systém"
+family: door_hinged
+variant: null
+version: "0.0.1-fixture"
+isFixture: true
+catalogStatus: fixture
+purposeNote: "FIXTURA dveřního systému — nikdy nepoužívat v produkci."
+source:
+  document: "TEST_FIXTURE_DOOR"
+  pages:
+    - 1
+  hash: "sha256:test-door-fixture"
+frameDepth_mm: 70
+sashDepth_mm: 70
+profileRoles:
+  frame:
+    - code: TEST-DR-FRM
+      usage: "testovací dveřní rám"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "FIXTURA"
+  sash:
+    - code: TEST-DR-SSH
+      usage: "testovací dveřní křídlo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "FIXTURA"
+  glazing_bead:
+    - code: TEST-DR-BED
+      usage: "testovací lišta"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_GLAZING_BASE
+      note: "FIXTURA"
+  threshold:
+    - code: TEST-DR-THR
+      usage: "testovací práh"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_TEE_BEARING
+      note: "FIXTURA"
+allowanceSetRef: "tests/fixtures/systems/test_door_allowances.yaml"
+stockLength_mm:
+  value: 6500
+  source:
+    document: "TEST_FIXTURE_DOOR"
+    pages:
+      - 1
+    hash: "sha256:test-door-fixture"
+  note: "FIXTURA"
+sawKerf_mm:
+  value: 4.5
+  source:
+    document: "TEST_FIXTURE_DOOR"
+    pages:
+      - 1
+    hash: "sha256:test-door-fixture"
+  note: "FIXTURA"
+constraints:
+  minWidth_mm: 750
+  maxWidth_mm: 1300
+  minHeight_mm: 1800
+  maxHeight_mm: 2500
+  minSashWidth_mm: 700
+  maxSashWidth_mm: 1200
+  minSashHeight_mm: 1750
+  maxSashHeight_mm: 2450
+  maxSashWeight_kg: 160
+  maxGlassArea_m2: 2.5
+  maxGlassWidth_mm: 1100
+  maxGlassHeight_mm: 2300
+  minGlassThickness_mm: 24
+  maxGlassThickness_mm: 48
+expressions:
+  door_sash_h: "opening_h - {door.threshold_height.bottom} - {door.threshold_clearance.bottom} - {sash.clearance.top}"
+  door_sash_w: "opening_w - {door.hinge_side_clearance.hinge_side} - {door.lock_side_clearance.lock_side}"
+joints:
+  - kind: corner_45
+    id: frame_corner
+    roles:
+      - frame
+      - frame
+    angleA_deg: 45
+    angleB_deg: 45
+    referenceFace: REF_MITER_OUTER
+    connectionMethod: crimped
+    bomHardwareNote: "FIXTURA"
+  - kind: tee
+    id: threshold_joint
+    memberRole: threshold
+    targetRoles:
+      - frame
+    endTreatment: cut_90
+    bearingFaceRef: REF_TEE_BEARING
+meta:
+  migratedFrom: null
+  migratedAt: null

@@ -1,0 +1,24 @@
+schemaVersion: 1
+id: hw_tilt_turn_std
+name_cs: Standardní okenní kování výklopně-otvíravé
+name_en: Standard tilt-turn window gear
+kind: tilt_turn_gear
+compatibleFamilies: [window_turn_tilt, balcony_door]
+weightLimit_kg: 130
+dimensions_mm:
+  width: 18
+  depth: 38
+  length: 1200
+machiningOps:
+  - operation: drill_handle_hole
+    diameter_mm: 12
+    depth_mm: 45
+    position_from_bottom_mm: 1050
+  - operation: milling_gear_housing
+    width_mm: 18
+    length_mm: 220
+    depth_mm: 8
+source:
+  document: Cortizo Hardware Catalog 2024
+  pages: [14, 15]
+  hash: null

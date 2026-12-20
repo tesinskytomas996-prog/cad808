@@ -1,0 +1,107 @@
+schemaVersion: 3
+id: cor2000_sliding
+name: "COR 2000 (posuvná varianta — označení ověřit v katalogu)"
+family: sliding
+variant: "sliding_designation_unverified"
+version: "0.0.0-template"
+isFixture: false
+catalogStatus: unverified_awaiting_catalog
+purposeNote: "Šablona posuvné varianty řady COR 2000 — přesné katalogové označení (Corredera / Perimetral) i všechny rozměry doplnit výhradně z PDF katalogu Cortizo."
+source:
+  document: null
+  pages: []
+  hash: null
+frameDepth_mm: null
+sashDepth_mm: null
+profileRoles:
+  frame:
+    - code: null
+      usage: "posuvný rám — kód doplnit z katalogu Cortizo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "Hodnota chybí — čeká na katalog posuvné varianty COR 2000."
+  sash:
+    - code: null
+      usage: "posuvné křídlo — kód doplnit z katalogu Cortizo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "Hodnota chybí — čeká na katalog posuvné varianty COR 2000."
+  glazing_bead:
+    - code: null
+      usage: "zasklívací lišta — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_GLAZING_BASE
+      note: "Hodnota chybí."
+  guide_rail:
+    - code: null
+      usage: "vodicí kolejnice — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_RAIL_AXIS
+      note: "Hodnota chybí."
+  interlock:
+    - code: null
+      usage: "středový zámkový profil (labyrint) — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_INTERLOCK
+      note: "Hodnota chybí."
+  stop:
+    - code: null
+      usage: "dorazový profil — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_STOP
+      note: "Hodnota chybí."
+  brush_seal:
+    - code: null
+      usage: "těsnicí kartáček — kód doplnit z katalogu Cortizo"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_BRUSH_GROOVE
+      note: "Hodnota chybí."
+allowanceSetRef: "systems/cor2000_sliding/allowances.yaml"
+stockLength_mm:
+  value: null
+  source:
+    document: null
+    pages: []
+    hash: null
+  note: "Doplnit z katalogu Cortizo."
+sawKerf_mm:
+  value: null
+  source:
+    document: null
+    pages: []
+    hash: null
+  note: "Doplnit dle pily."
+constraints:
+  minWidth_mm: null
+  maxWidth_mm: null
+  minHeight_mm: null
+  maxHeight_mm: null
+  minSashWidth_mm: null
+  maxSashWidth_mm: null
+  minSashHeight_mm: null
+  maxSashHeight_mm: null
+  maxSashWeight_kg: null
+  maxGlassArea_m2: null
+  maxGlassWidth_mm: null
+  maxGlassHeight_mm: null
+  minGlassThickness_mm: null
+  maxGlassThickness_mm: null
+expressions: {}
+joints: []
+meta:
+  migratedFrom: null
+  migratedAt: null

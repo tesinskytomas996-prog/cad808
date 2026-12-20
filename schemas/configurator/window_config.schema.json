@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/configurator/window_config.schema.json",
+  "title": "WindowConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "systemId",
+    "windowType",
+    "width_mm",
+    "height_mm",
+    "glassThickness_mm",
+    "parameters",
+    "grid"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "minLength": 1 },
+    "systemId": { "type": "string", "minLength": 1 },
+    "windowType": {
+      "type": "string",
+      "enum": [
+        "fixed",
+        "casement",
+        "tilt",
+        "tilt_turn",
+        "double_casement",
+        "balcony_door",
+        "sliding",
+        "lift_slide",
+        "folding"
+      ]
+    },
+    "width_mm": {
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "height_mm": {
+      "oneOf": [
+        { "type": "number", "exclusiveMinimum": 0 },
+        { "type": "string", "minLength": 1 }
+      ]
+    },
+    "frameDepthOverride_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "sashDepthOverride_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "glassThickness_mm": { "type": "number", "exclusiveMinimum": 0 },
+    "parameters": {
+      "type": "object",
+      "additionalProperties": { "type": "number" }
+    },
+    "grid": { "$ref": "#/$defs/gridNode" },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "migratedFrom": { "type": ["integer", "null"] },
+        "migratedAt": { "type": ["string", "null"] }
+      }
+    }
+  },
+  "$defs": {
+    "gridNode": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "orientation", "children"],
+          "properties": {
+            "kind": { "const": "split" },
+            "orientation": { "type": "string", "enum": ["vertical", "horizontal"] },
+            "ratioExpr": { "type": ["string", "null"] },
+            "positionMmExpr": { "type": ["string", "null"] },
+            "children": {
+              "type": "array",
+              "minItems": 2,
+              "items": { "$ref": "#/$defs/gridNode" }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "id", "fillingKind", "openingKind"],
+          "properties": {
+            "kind": { "const": "cell" },
+            "id": { "type": "string", "minLength": 1 },
+            "fillingKind": { "type": "string", "enum": ["fixed", "sash"] },
+            "openingKind": {
+              "type": "string",
+              "enum": [
+                "none",
+                "turn_left",
+                "turn_right",
+                "tilt",
+                "tilt_turn_left",
+                "tilt_turn_right",
+                "sliding_left",
+                "sliding_right"
+              ]
+            },
+            "glassThickness_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+            "glazingDescription": { "type": "string" }
+          }
+        }
+      ]
+    }
+  }
+}

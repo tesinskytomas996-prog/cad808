@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/hardware/hardware_item.schema.json",
+  "title": "HardwareItem",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name_cs",
+    "name_en",
+    "kind",
+    "compatibleFamilies",
+    "dimensions_mm",
+    "machiningOps",
+    "source"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9_]+$" },
+    "name_cs": { "type": "string", "minLength": 1 },
+    "name_en": { "type": "string", "minLength": 1 },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "tilt_turn_gear",
+        "hinge",
+        "handle",
+        "striker",
+        "roller_carriage",
+        "sliding_lock",
+        "sliding_handle",
+        "anti_lift_block",
+        "door_lock",
+        "cylinder",
+        "door_hinge",
+        "door_handle",
+        "striker_plate",
+        "other"
+      ]
+    },
+    "compatibleFamilies": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "weightLimit_kg": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+    "dimensions_mm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "length"],
+      "properties": {
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "depth": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+        "length": { "type": "number", "exclusiveMinimum": 0 }
+      }
+    },
+    "machiningOps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["operation", "width_mm", "length_mm", "depth_mm"],
+        "properties": {
+          "operation": { "type": "string", "minLength": 1 },
+          "diameter_mm": { "type": ["number", "null"], "exclusiveMinimum": 0 },
+          "width_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "length_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "depth_mm": { "type": "number", "exclusiveMinimum": 0 },
+          "position_from_bottom_mm": { "type": ["number", "null"], "minimum": 0 }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document", "pages", "hash"],
+      "properties": {
+        "document": { "type": ["string", "null"] },
+        "pages": { "type": "array", "items": { "type": "integer", "minimum": 1 } },
+        "hash": { "type": ["string", "null"] }
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+schemaVersion: 2
+slots:
+  - schemaVersion: 2
+    id: sash.clearance
+    kind: clearance
+    description_cs: "Funkční vůle křídla vůči rámu nebo kování (vzduchová mezera / vůle kování)."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - hinge_side
+      - lock_side
+      - all
+    families:
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zmenšuje rozměr křídla oproti teoretickému obrysu a zajišťuje funkční chod"
+    consumers:
+      - formula.sash_width
+      - formula.sash_height
+      - stackup.sash_dimension
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: sash.overlap
+    kind: overlap
+    description_cs: "Překrytí křídla přes polodrážku rámu nebo přes sraz."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - hinge_side
+      - lock_side
+      - all
+    families:
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - folding
+    dimensionRole: "zvětšuje vnější rozměr křídla nad světlou šířku/výšku otvoru rámu"
+    consumers:
+      - formula.sash_width
+      - formula.sash_height
+      - stackup.sash_dimension
+      - output.exact_cuts
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false

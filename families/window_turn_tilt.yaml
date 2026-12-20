@@ -1,0 +1,64 @@
+schemaVersion: 1
+id: window_turn_tilt
+name_cs: "Otevíravé a sklopné okno"
+name_en: "Turn & tilt window"
+description_cs: "Okenní řada s křídly otevíravými, sklopnými nebo otvíravě-sklopnými do interiéru."
+kinematics:
+  - turn_left
+  - turn_right
+  - tilt
+  - tilt_turn_left
+  - tilt_turn_right
+requiredProfileRoles:
+  - frame
+  - sash
+  - glazing_bead
+optionalProfileRoles:
+  - mullion
+  - transom
+  - adapter
+  - sill
+  - coupling
+  - meeting_stile
+requiredJointKinds:
+  - corner_45
+requiredSlots:
+  - sash.clearance
+  - sash.overlap
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - limit.max_sash_weight
+  - limit.max_dimension
+applicableSlots:
+  - sash.clearance
+  - sash.overlap
+  - glazing.edge_clearance
+  - glass.bite
+  - glass.size_tolerance
+  - bead.length_reduction
+  - mitre.cut_compensation
+  - tee.insertion_depth
+  - stock.length
+  - saw.kerf
+  - cut.tolerance_length
+  - cut.tolerance_angle
+  - frame.install_gap
+  - limit.max_sash_weight
+  - limit.max_dimension
+requiredOutputs:
+  - cutting_list
+  - glass_list
+  - hardware_prep
+  - bom
+requiredHardwareTypes:
+  - tilt_turn_gear
+  - hinge
+  - handle
+  - striker

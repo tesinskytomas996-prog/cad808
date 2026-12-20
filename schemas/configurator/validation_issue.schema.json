@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/configurator/validation_issue.schema.json",
+  "title": "ConfiguratorValidationIssue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "severity", "path", "message_cs", "message_en", "hint"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "E_SYSTEM_DATA_MISSING",
+        "E_PROFILE_NOT_IN_LIBRARY",
+        "E_PROFILE_ROLE_MISMATCH",
+        "E_PROFILE_NOT_READY",
+        "E_DIMENSION_OUT_OF_RANGE",
+        "E_SASH_TOO_HEAVY",
+        "E_GLASS_TOO_LARGE",
+        "E_JOINT_REF_MISSING",
+        "E_GRID_INVALID",
+        "W_APPROXIMATE_RESULT",
+        "E_YAML_PARSE",
+        "E_SCHEMA_INVALID",
+        "E_MIGRATION_FAILED",
+        "E_SYSTEM_DUPLICATE_ID",
+        "E_TEST_SYSTEM_IN_PROD",
+        "E_EXPRESSION_CYCLE",
+        "E_EXPRESSION_INVALID",
+        "E_SLOT_UNDEFINED",
+        "E_ALLOWANCE_MISSING",
+        "E_FAMILY_UNKNOWN",
+        "W_SYSTEM_SOURCE_UNVERIFIED"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["error", "warning"]
+    },
+    "path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_cs": {
+      "type": "string",
+      "minLength": 1
+    },
+    "message_en": {
+      "type": "string",
+      "minLength": 1
+    },
+    "hint": {
+      "type": "string"
+    }
+  }
+}

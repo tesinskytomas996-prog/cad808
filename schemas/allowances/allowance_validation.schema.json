@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/allowances/allowance_validation.schema.json",
+  "title": "AllowanceValidationIssue",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["code", "severity", "path", "message_cs", "message_en", "hint"],
+  "properties": {
+    "code": {
+      "type": "string",
+      "enum": [
+        "E_SLOT_DEAD",
+        "E_SLOT_UNDEFINED",
+        "E_SLOT_DUPLICATE",
+        "E_ALLOWANCE_CONFLICT",
+        "E_ALLOWANCE_MISSING",
+        "E_ALLOWANCE_UNIT_MISMATCH",
+        "E_ALLOWANCE_SIDE_INVALID",
+        "E_ALLOWANCE_SOURCE_MISSING",
+        "E_ALLOWANCE_VERIFIED_WITHOUT_AUTHOR",
+        "E_ALLOWANCE_NEGATIVE_FORBIDDEN",
+        "E_ALLOWANCE_DUPLICATE",
+        "E_ALLOWANCE_UNSATISFIABLE_CONDITION",
+        "E_ALLOWANCE_TOLERANCE_INVALID",
+        "E_ALLOWANCE_EXPRESSION_INVALID",
+        "E_ROUNDING_MISSING",
+        "E_TEST_SYSTEM_IN_PROD",
+        "E_AUTO_APPROVAL_FORBIDDEN",
+        "E_SOURCE_EXCERPT_MISSING",
+        "E_MIGRATION_FAILED",
+        "E_FAMILY_UNKNOWN",
+        "E_YAML_PARSE",
+        "E_SCHEMA_INVALID",
+        "E_CSV_INVALID",
+        "W_ALLOWANCE_EXCEEDS_PROFILE_WIDTH",
+        "W_ALLOWANCE_NEEDS_REVIEW",
+        "W_ROUNDING_UNVERIFIED",
+        "W_TOLERANCE_MISSING"
+      ]
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["error", "warning"]
+    },
+    "path": { "type": "string", "minLength": 1 },
+    "message_cs": { "type": "string", "minLength": 1 },
+    "message_en": { "type": "string", "minLength": 1 },
+    "hint": { "type": "string" },
+    "slotId": { "type": ["string", "null"] }
+  }
+}

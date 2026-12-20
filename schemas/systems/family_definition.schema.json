@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/systems/family_definition.schema.json",
+  "title": "FamilyDefinition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "id",
+    "name_cs",
+    "name_en",
+    "description_cs",
+    "kinematics",
+    "requiredProfileRoles",
+    "optionalProfileRoles",
+    "requiredJointKinds",
+    "requiredSlots",
+    "applicableSlots",
+    "requiredOutputs",
+    "requiredHardwareTypes"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "id": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9_]+$" },
+    "name_cs": { "type": "string", "minLength": 1 },
+    "name_en": { "type": "string", "minLength": 1 },
+    "description_cs": { "type": "string", "minLength": 1 },
+    "kinematics": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1 }
+    },
+    "requiredProfileRoles": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/profileRoleKey" }
+    },
+    "optionalProfileRoles": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/profileRoleKey" }
+    },
+    "requiredJointKinds": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "enum": ["corner_45", "tee", "sliding"] }
+    },
+    "requiredSlots": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$" }
+    },
+    "applicableSlots": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1, "pattern": "^[a-z0-9_]+(\\.[a-z0-9_]+)+$" }
+    },
+    "requiredOutputs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "enum": ["cutting_list", "glass_list", "hardware_prep", "bom"]
+      }
+    },
+    "requiredHardwareTypes": {
+      "type": "array",
+      "items": { "type": "string", "minLength": 1 }
+    }
+  },
+  "$defs": {
+    "profileRoleKey": {
+      "type": "string",
+      "enum": [
+        "frame",
+        "sash",
+        "mullion",
+        "transom",
+        "glazing_bead",
+        "adapter",
+        "threshold",
+        "sill",
+        "coupling",
+        "rail",
+        "guide_rail",
+        "top_rail",
+        "bottom_rail",
+        "interlock",
+        "stop",
+        "brush_seal",
+        "meeting_stile"
+      ]
+    }
+  }
+}

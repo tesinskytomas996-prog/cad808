@@ -1,0 +1,28 @@
+{
+  "documentId": "TEST_CORTIZO_EXTRACT_FIXTURE",
+  "sourceFile": "tests/fixtures/catalogs/test_catalog_pages.json",
+  "fileHash": "sha256:fixture-test-catalog-pages-17a",
+  "note": "TESTOVACÍ FIXTURA pro fázi 17a — nejedná se o reálná data Cortizo.",
+  "pages": [
+    {
+      "page": 1,
+      "text": "FIXTURA COR 70 Evolution - technické poznámky\nVůle křídla horní: 3,5 mm ± 0,2 mm\nPřesah křídla pantová strana: 8,0 mm +0,3 / -0,1 mm\nZapuštění skla: 14,5 mm\nObvodová vůle zasklení: 4 - 6 mm\nMarketingový úvod pro obchodní katalog bez technických hodnot."
+    },
+    {
+      "page": 2,
+      "text": "COR 70 Evolution - doplňující montážní poznámky\nMontážní spára: 1,5 cm\nMezera u prahu spodní: 5\nTolerance délky řezu: 0,5 mm ± 0,1 mm\nDélka profilu 6500"
+    },
+    {
+      "page": 3,
+      "text": "COR 60 - OCR sken tabulky řezů\nZkrácení lišty horní: 2,O mm\nZapuštění skla levá: 1l,5 mm\nProřez pily: 4,2 mm"
+    },
+    {
+      "page": 4,
+      "text": ""
+    },
+    {
+      "page": 5,
+      "text": "\ufffd\ufffd\ufffd ### $$$ @@@ ???\n\ufffd\ufffd\ufffd\ufffd %%% &&& !!!\nVůle křídla spodní: 4,0 mm\n\ufffd\ufffd\ufffd ::: ;;;"
+    }
+  ]
+}

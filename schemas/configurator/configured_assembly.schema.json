@@ -1,0 +1,221 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/configurator/configured_assembly.schema.json",
+  "title": "ConfiguredAssembly",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "configId",
+    "systemId",
+    "derivedDimensions",
+    "components",
+    "joints",
+    "cells",
+    "collisions",
+    "readiness",
+    "approximate",
+    "provenance",
+    "issues"
+  ],
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1 },
+    "configId": { "type": "string", "minLength": 1 },
+    "systemId": { "type": "string", "minLength": 1 },
+    "derivedDimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "frameOuterWidth_mm",
+        "frameOuterHeight_mm",
+        "frameInnerWidth_mm",
+        "frameInnerHeight_mm",
+        "totalWeight_g",
+        "totalWeight_kg"
+      ],
+      "properties": {
+        "frameOuterWidth_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "frameOuterHeight_mm": { "type": "number", "exclusiveMinimum": 0 },
+        "frameInnerWidth_mm": { "type": "number", "minimum": 0 },
+        "frameInnerHeight_mm": { "type": "number", "minimum": 0 },
+        "totalWeight_g": { "type": "number", "minimum": 0 },
+        "totalWeight_kg": { "type": "number", "minimum": 0 }
+      }
+    },
+    "components": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "role",
+          "profileCode",
+          "length_mm",
+          "outerLength_mm",
+          "innerLength_mm",
+          "refLengthFace",
+          "position_mm",
+          "rotation_deg",
+          "weight_g",
+          "approximate",
+          "approximateReasons"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "role": { "type": "string", "minLength": 1 },
+          "profileCode": { "type": "string", "minLength": 1 },
+          "length_mm": { "type": "number", "minimum": 0 },
+          "outerLength_mm": { "type": "number", "minimum": 0 },
+          "innerLength_mm": { "type": "number", "minimum": 0 },
+          "refLengthFace": { "type": "string" },
+          "position_mm": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          },
+          "rotation_deg": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "items": { "type": "number" }
+          },
+          "weight_g": { "type": "number", "minimum": 0 },
+          "approximate": { "type": "boolean" },
+          "approximateReasons": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "joints": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "kind",
+          "componentIds",
+          "cutAngleStart_deg",
+          "cutAngleEnd_deg",
+          "refFace",
+          "connectionMethod"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "kind": { "type": "string", "enum": ["corner_45", "tee", "sliding"] },
+          "componentIds": { "type": "array", "items": { "type": "string" } },
+          "cutAngleStart_deg": { "type": "number" },
+          "cutAngleEnd_deg": { "type": "number" },
+          "refFace": { "type": "string" },
+          "connectionMethod": { "type": "string" }
+        }
+      }
+    },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "x_mm",
+          "y_mm",
+          "width_mm",
+          "height_mm",
+          "fillingKind",
+          "openingKind",
+          "glassWidth_mm",
+          "glassHeight_mm",
+          "glazingBeadWidth_mm",
+          "glazingBeadHeight_mm"
+        ],
+        "properties": {
+          "id": { "type": "string", "minLength": 1 },
+          "x_mm": { "type": "number" },
+          "y_mm": { "type": "number" },
+          "width_mm": { "type": "number", "minimum": 0 },
+          "height_mm": { "type": "number", "minimum": 0 },
+          "fillingKind": { "type": "string", "enum": ["fixed", "sash"] },
+          "openingKind": { "type": "string" },
+          "glassWidth_mm": { "type": ["number", "null"] },
+          "glassHeight_mm": { "type": ["number", "null"] },
+          "glazingBeadWidth_mm": { "type": ["number", "null"] },
+          "glazingBeadHeight_mm": { "type": ["number", "null"] }
+        }
+      }
+    },
+    "collisions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["componentA", "componentB", "overlapDescription"],
+        "properties": {
+          "componentA": { "type": "string" },
+          "componentB": { "type": "string" },
+          "overlapDescription": { "type": "string" }
+        }
+      }
+    },
+    "readiness": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["readyForAssembly", "readyForExactCuts", "readyForGlassOrder", "readyForExportSaw", "readyForBom", "blockers"],
+      "properties": {
+        "readyForAssembly": { "type": "boolean" },
+        "readyForExactCuts": { "type": "boolean" },
+        "readyForGlassOrder": { "type": "boolean" },
+        "readyForExportSaw": { "type": "boolean" },
+        "readyForBom": { "type": "boolean" },
+        "blockers": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "approximate": { "type": "boolean" },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "systemId",
+        "systemVersion",
+        "systemHash",
+        "libraryHash",
+        "configHash",
+        "evaluatedAtIso",
+        "allowancesUsed"
+      ],
+      "properties": {
+        "systemId": { "type": "string" },
+        "systemVersion": { "type": "string" },
+        "systemHash": { "type": "string" },
+        "libraryHash": { "type": "string" },
+        "configHash": { "type": "string" },
+        "evaluatedAtIso": { "type": "string" },
+        "allowancesUsed": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["slotId", "side", "value", "status", "entryHash", "sourceDocument", "sourcePage"],
+            "properties": {
+              "slotId": { "type": "string" },
+              "side": { "type": "string" },
+              "value": { "type": ["number", "null"] },
+              "status": { "type": "string", "enum": ["verified", "from_catalog", "needs_review", "missing"] },
+              "entryHash": { "type": ["string", "null"] },
+              "sourceDocument": { "type": ["string", "null"] },
+              "sourcePage": { "type": ["integer", "null"] }
+            }
+          }
+        }
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": { "$ref": "./validation_issue.schema.json" }
+    }
+  }
+}

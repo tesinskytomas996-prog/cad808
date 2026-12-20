@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://cad.local/schemas/configurator/joint_definition.schema.json",
+  "title": "JointDefinition",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "roles",
+        "angleA_deg",
+        "angleB_deg",
+        "referenceFace",
+        "connectionMethod",
+        "bomHardwareNote"
+      ],
+      "properties": {
+        "kind": { "const": "corner_45" },
+        "id": { "type": "string", "minLength": 1 },
+        "roles": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "string",
+            "enum": [
+              "frame",
+              "sash",
+              "mullion",
+              "transom",
+              "glazing_bead",
+              "adapter",
+              "threshold",
+              "sill",
+              "coupling",
+              "rail",
+              "guide_rail",
+              "top_rail",
+              "bottom_rail",
+              "interlock",
+              "stop",
+              "brush_seal",
+              "meeting_stile"
+            ]
+          }
+        },
+        "angleA_deg": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180 },
+        "angleB_deg": { "type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 180 },
+        "referenceFace": {
+          "type": "string",
+          "enum": ["REF_MITER_OUTER", "REF_MITER_INNER"]
+        },
+        "connectionMethod": {
+          "type": "string",
+          "enum": ["mechanical", "glued", "welded", "crimped"]
+        },
+        "bomHardwareNote": { "type": "string" }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "id",
+        "memberRole",
+        "targetRoles",
+        "endTreatment",
+        "bearingFaceRef"
+      ],
+      "properties": {
+        "kind": { "const": "tee" },
+        "id": { "type": "string", "minLength": 1 },
+        "memberRole": {
+          "type": "string",
+          "enum": ["mullion", "transom", "threshold", "meeting_stile"]
+        },
+        "targetRoles": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "enum": ["frame", "sash", "mullion", "transom", "threshold"]
+          }
+        },
+        "endTreatment": {
+          "type": "string",
+          "enum": ["cut_90", "profile_contour", "milled"]
+        },
+        "bearingFaceRef": { "type": "string", "minLength": 1 }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "id", "guideRole", "interlockRole", "stopRefs", "note"],
+      "properties": {
+        "kind": { "const": "sliding" },
+        "id": { "type": "string", "minLength": 1 },
+        "guideRole": {
+          "type": "string",
+          "enum": ["rail", "guide_rail", "top_rail", "bottom_rail", "frame"]
+        },
+        "interlockRole": {
+          "type": "string",
+          "enum": ["interlock", "sash", "meeting_stile"]
+        },
+        "stopRefs": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "note": { "type": "string" }
+      }
+    }
+  ]
+}

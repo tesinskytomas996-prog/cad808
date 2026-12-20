@@ -1,0 +1,91 @@
+schemaVersion: 3
+id: TEST_WINDOW
+name: "FIXTURA Testovací okenní systém"
+family: window_turn_tilt
+variant: null
+version: "0.0.1-fixture"
+isFixture: true
+catalogStatus: fixture
+purposeNote: "FIXTURA pro unit testy — nikdy nepoužívat v produkci."
+source:
+  document: "TEST_FIXTURE_ONLY"
+  pages:
+    - 1
+  hash: "sha256:test-window-fixture"
+frameDepth_mm: 70
+sashDepth_mm: 78
+profileRoles:
+  frame:
+    - code: TEST-FRM-01
+      usage: "testovací rám"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "FIXTURA"
+  sash:
+    - code: TEST-SSH-01
+      usage: "testovací křídlo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "FIXTURA"
+  glazing_bead:
+    - code: TEST-BED-01
+      usage: "testovací lišta"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_GLAZING_BASE
+      note: "FIXTURA"
+allowanceSetRef: "tests/fixtures/systems/test_window_allowances.yaml"
+stockLength_mm:
+  value: 6500
+  source:
+    document: "TEST_FIXTURE_ONLY"
+    pages:
+      - 1
+    hash: "sha256:test-window-fixture"
+  note: "FIXTURA"
+sawKerf_mm:
+  value: 4.5
+  source:
+    document: "TEST_FIXTURE_ONLY"
+    pages:
+      - 1
+    hash: "sha256:test-window-fixture"
+  note: "FIXTURA"
+constraints:
+  minWidth_mm: 400
+  maxWidth_mm: 2400
+  minHeight_mm: 400
+  maxHeight_mm: 2400
+  minSashWidth_mm: 350
+  maxSashWidth_mm: 1500
+  minSashHeight_mm: 350
+  maxSashHeight_mm: 2200
+  maxSashWeight_kg: 120
+  maxGlassArea_m2: 3.0
+  maxGlassWidth_mm: 2200
+  maxGlassHeight_mm: 2200
+  minGlassThickness_mm: 20
+  maxGlassThickness_mm: 52
+expressions:
+  sash_width: "frame_rebate_w + 2 * {sash.overlap} - 2 * {sash.clearance}"
+  sash_height: "frame_rebate_h + {sash.overlap.top} + {sash.overlap.bottom} - {sash.clearance.top} - {sash.clearance.bottom}"
+  bead_top: "glaze_clear_w - {bead.length_reduction.top}"
+joints:
+  - kind: corner_45
+    id: frame_corner
+    roles:
+      - frame
+      - frame
+    angleA_deg: 45
+    angleB_deg: 45
+    referenceFace: REF_MITER_OUTER
+    connectionMethod: crimped
+    bomHardwareNote: "FIXTURA rohový spoj"
+meta:
+  migratedFrom: null
+  migratedAt: null

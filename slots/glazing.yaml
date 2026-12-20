@@ -1,0 +1,116 @@
+schemaVersion: 2
+slots:
+  - schemaVersion: 2
+    id: glazing.edge_clearance
+    kind: clearance
+    description_cs: "Obvodová vůle zasklení mezi hranou skla a dnem zasklívací drážky (pro vyrovnávací podložky)."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - left
+      - right
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zmenšuje rozměr objednávaného skla oproti rozměru zasklívací drážky"
+    consumers:
+      - formula.glass_width
+      - formula.glass_height
+      - stackup.glass_dimension
+      - output.glass_order
+    requiredFor:
+      - glass_order
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: glass.bite
+    kind: overlap
+    description_cs: "Zapuštění skla do zasklívací drážky profilu (přesah hrany skla za světlost drážky)."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - left
+      - right
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zvětšuje rozměr skla nad světlý otvor křídla nebo pevného pole"
+    consumers:
+      - formula.glass_width
+      - formula.glass_height
+      - stackup.glass_dimension
+      - output.glass_order
+    requiredFor:
+      - glass_order
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: glass.size_tolerance
+    kind: tolerance
+    description_cs: "Přípustná výrobní tolerance rozměrů izolačního skla pro kontrolu kolizí a objednávky."
+    unit: mm
+    axis: both
+    sides:
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "definuje rozptyl rozměru skla při tolerančním řetězci a kontrole uložení v drážce"
+    consumers:
+      - stackup.glass_dimension
+      - output.glass_order
+    requiredFor:
+      - glass_order
+    allowNegative: false
+
+  - schemaVersion: 2
+    id: bead.length_reduction
+    kind: process_allowance
+    description_cs: "Zkrácení zasklívací lišty pro bezkolizní montáž (kolmé nebo šikmé napojení v rozích)."
+    unit: mm
+    axis: both
+    sides:
+      - top
+      - bottom
+      - left
+      - right
+      - all
+    families:
+      - window_fixed
+      - window_turn_tilt
+      - balcony_door
+      - door_hinged
+      - sliding
+      - lift_slide
+      - folding
+    dimensionRole: "zmenšuje řeznou délku zasklívací lišty oproti světlé míře otvoru"
+    consumers:
+      - formula.bead_length
+      - stackup.glazing_bead_length
+      - output.exact_cuts
+      - output.export_saw
+    requiredFor:
+      - exact_cuts
+      - export_saw
+    allowNegative: false

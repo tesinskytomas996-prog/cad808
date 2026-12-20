@@ -1,0 +1,129 @@
+schemaVersion: 3
+id: TEST_SLIDING
+name: "FIXTURA Testovací posuvný systém"
+family: sliding
+variant: null
+version: "0.0.1-fixture"
+isFixture: true
+catalogStatus: fixture
+purposeNote: "FIXTURA posuvného systému — nikdy nepoužívat v produkci."
+source:
+  document: "TEST_FIXTURE_SLIDING"
+  pages:
+    - 1
+  hash: "sha256:test-sliding-fixture"
+frameDepth_mm: 96
+sashDepth_mm: 40
+profileRoles:
+  frame:
+    - code: TEST-SLD-FRM
+      usage: "testovací posuvný rám"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "FIXTURA"
+  sash:
+    - code: TEST-SLD-SSH
+      usage: "testovací posuvné křídlo"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_MITER_OUTER
+      note: "FIXTURA"
+  glazing_bead:
+    - code: TEST-SLD-BED
+      usage: "testovací lišta"
+      side: inner
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_GLAZING_BASE
+      note: "FIXTURA"
+  guide_rail:
+    - code: TEST-SLD-RAIL
+      usage: "testovací vodicí kolejnice"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_SLIDING_TRACK
+      note: "FIXTURA"
+  interlock:
+    - code: TEST-SLD-INT
+      usage: "testovací středový labyrint"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_INTERLOCK
+      note: "FIXTURA"
+  stop:
+    - code: TEST-SLD-STP
+      usage: "testovací doraz"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_STOP
+      note: "FIXTURA"
+  brush_seal:
+    - code: TEST-SLD-BRS
+      usage: "testovací kartáčové těsnění"
+      side: both
+      cutOrientation: "outer_up"
+      requiredFaceRefs:
+        - REF_BRUSH
+      note: "FIXTURA"
+allowanceSetRef: "tests/fixtures/systems/test_sliding_allowances.yaml"
+stockLength_mm:
+  value: 6500
+  source:
+    document: "TEST_FIXTURE_SLIDING"
+    pages:
+      - 1
+    hash: "sha256:test-sliding-fixture"
+  note: "FIXTURA"
+sawKerf_mm:
+  value: 4.5
+  source:
+    document: "TEST_FIXTURE_SLIDING"
+    pages:
+      - 1
+    hash: "sha256:test-sliding-fixture"
+  note: "FIXTURA"
+constraints:
+  minWidth_mm: 1000
+  maxWidth_mm: 4000
+  minHeight_mm: 800
+  maxHeight_mm: 2600
+  minSashWidth_mm: 500
+  maxSashWidth_mm: 2000
+  minSashHeight_mm: 700
+  maxSashHeight_mm: 2500
+  maxSashWeight_kg: 150
+  maxGlassArea_m2: 4.0
+  maxGlassWidth_mm: 1900
+  maxGlassHeight_mm: 2400
+  minGlassThickness_mm: 20
+  maxGlassThickness_mm: 36
+expressions:
+  sliding_sash_w: "opening_w / 2 + {sliding.interlock_overlap} - {sash.clearance}"
+  sliding_sash_h: "opening_h - {sliding.carriage_height} - {sliding.rail_clearance}"
+joints:
+  - kind: corner_45
+    id: frame_corner
+    roles:
+      - frame
+      - frame
+    angleA_deg: 45
+    angleB_deg: 45
+    referenceFace: REF_MITER_OUTER
+    connectionMethod: mechanical
+    bomHardwareNote: "FIXTURA"
+  - kind: sliding
+    id: track_guide
+    guideRole: guide_rail
+    interlockRole: interlock
+    stopRefs:
+      - TEST-SLD-STP
+    note: "FIXTURA vedení v kolejnici"
+meta:
+  migratedFrom: null
+  migratedAt: null
