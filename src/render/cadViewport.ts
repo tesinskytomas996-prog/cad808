@@ -3,7 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import type { SceneMeshPacket } from '../kernel/meshTypes';
 import { HighlightLayer } from './highlightLayer';
-import { createMaterialLibrary, type MaterialLibrary } from './materials';
+import {
+  createMaterialLibrary,
+  type GlassFinishSpec,
+  type MaterialLibrary,
+  type ProfileFinishSpec,
+} from './materials';
 import { buildRenderPart, disposeRenderPart, type BuiltRenderPart } from './meshFactory';
 import { ScenePicker } from './picker';
 import type {
@@ -80,11 +85,24 @@ export class CadViewport {
   private readonly gridGroup = new THREE.Group();
   private readonly toolpathGroup = new THREE.Group();
   private readonly scalarFieldGroup = new THREE.Group();
+  private readonly measurementGroup = new THREE.Group();
+  private readonly dimensionGroup = new THREE.Group();
   private readonly contactShadow: THREE.Mesh;
   private readonly contactShadowTexture: THREE.CanvasTexture;
   private floorMesh: THREE.Mesh | null = null;
   private majorGrid: THREE.GridHelper | null = null;
   private minorGrid: THREE.GridHelper | null = null;
+  private hemiLight!: THREE.HemisphereLight;
+  private keyLight!: THREE.DirectionalLight;
+  private rimLight!: THREE.DirectionalLight;
+  private interiorLight!: THREE.PointLight;
+  private currentTheme: 'light' | 'dark' = 'light';
+  private lightingMood: 'studio' | 'day' | 'night' = 'studio';
+  private envMode: 'studio' | 'house' = 'studio';
+  private readonly houseEnvGroup = new THREE.Group();
+  private skyDome: THREE.Mesh | null = null;
+  private skyCanvas: HTMLCanvasElement | null = null;
+  private skyTexture: THREE.CanvasTexture | null = null;
   private hasFittedOverlay = false;
   private readonly envTarget: THREE.WebGLRenderTarget;
   private readonly isSoftwareGl: boolean;
@@ -116,6 +134,30 @@ export class CadViewport {
     showGrid: true,
     selectionMode: 'auto',
   };
+  private layerVisibility = {
+    glass: true,
+    handles: true,
+    gaskets: true,
+  };
+  private showDimensions = true;
+  private lastBounds: { min: readonly [number, number, number]; max: readonly [number, number, number] } | null = null;
+  private sectionAxis: 'off' | 'x' | 'y' | 'z' = 'off';
+  private sectionRatio = 0.5;
+  private sectionHelper: THREE.Mesh | null = null;
+  private sashAction: 'closed' | 'open' | 'tilt' | 'micro' | 'slide' = 'closed';
+  private sashTargetAmount = 0;
+  private sashCurrentAmount = 0;
+  private sashAnimActive = false;
+  private lastSashAnimTime = 0;
+  private sashGroups: Array<{
+    readonly prefix: 'sash-left-' | 'sash-right-' | 'sash-front-' | 'sash-';
+    readonly parts: BuiltRenderPart[];
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minY: number;
+    readonly centerZ: number;
+    readonly width: number;
+  }> = [];
 
   private frameId = 0;
   private renderBusy = false;
@@ -162,6 +204,7 @@ export class CadViewport {
     this.renderer.setSize(width, height);
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.localClippingEnabled = true;
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
@@ -191,11 +234,21 @@ export class CadViewport {
     this.contactShadow.position.y = 0.08;
     this.scene.add(this.contactShadow);
 
+    this.setupHouseEnvironment();
+    this.houseEnvGroup.visible = false;
+    this.scene.add(this.houseEnvGroup);
+    if (this.skyDome) {
+      this.skyDome.visible = false;
+      this.scene.add(this.skyDome);
+    }
+
     this.scene.add(this.gridGroup);
     this.scene.add(this.modelGroup);
     this.scene.add(this.edgesGroup);
     this.scene.add(this.toolpathGroup);
     this.scene.add(this.scalarFieldGroup);
+    this.scene.add(this.measurementGroup);
+    this.scene.add(this.dimensionGroup);
     this.scene.add(this.highlightLayer.group);
 
     this.controls = new OrbitControls(this.camera, this.renderer.domElement);
@@ -260,15 +313,115 @@ export class CadViewport {
   }
 
   setTheme(theme: 'light' | 'dark'): void {
-    const isDark = theme === 'dark';
-    const bg = isDark ? '#161b22' : '#dfe6ed';
+    this.currentTheme = theme;
+    this.applyLightingMood();
+  }
+
+  setLightingMood(mood: 'studio' | 'day' | 'night'): void {
+    this.lightingMood = mood;
+    this.applyLightingMood();
+  }
+
+  setEnvironmentMode(mode: 'studio' | 'house'): void {
+    if (this.envMode === mode) return;
+    this.envMode = mode;
+    const isHouse = mode === 'house';
+    this.houseEnvGroup.visible = isHouse;
+    if (this.skyDome) {
+      this.skyDome.visible = isHouse;
+    }
+    this.rebuildHouseEnvironment();
+    this.applyLightingMood();
+  }
+
+  setViewSide(side: 'interior' | 'exterior' | 'iso'): void {
+    if (side === 'iso') {
+      this.setCameraPreset('iso');
+      return;
+    }
+    const dist = Math.max(this.modelRadius * 2.95, 70);
+    _targetLook.set(0, this.modelCenterY, 0);
+    if (side === 'interior') {
+      _targetPos.set(0, this.modelCenterY + dist * 0.06, dist * 1.12);
+    } else {
+      _targetPos.set(0, this.modelCenterY + dist * 0.08, -dist * 1.12);
+    }
+    if (this.isSoftwareGl) {
+      this.camera.position.copy(_targetPos);
+      this.controls.target.copy(_targetLook);
+      this.controls.update();
+      this.transitionActive = false;
+      this.emitCameraDirection();
+      this.requestRender();
+      return;
+    }
+    this.transitionActive = true;
+    this.lastTransitionTime = performance.now();
+    this.requestRender();
+  }
+
+  private applyLightingMood(): void {
+    const isDarkTheme = this.currentTheme === 'dark';
+    const isNight = this.lightingMood === 'night';
+    const isDay = this.lightingMood === 'day';
+
+    let bg = isDarkTheme ? '#161b22' : '#dfe6ed';
+    let floorColor = isDarkTheme ? '#1b222c' : '#d8e1e9';
+    let exposure = isDarkTheme ? 1.18 : 1.08;
+    let useDarkGrid = isDarkTheme;
+
+    if (isDay) {
+      bg = '#cfe5fa';
+      floorColor = '#d2d8dc';
+      exposure = 1.24;
+      useDarkGrid = false;
+      this.hemiLight.color.set('#e8f4ff');
+      this.hemiLight.groundColor.set('#9ab0c4');
+      this.hemiLight.intensity = 1.25;
+      this.keyLight.color.set('#fff6dc');
+      this.keyLight.intensity = 2.85;
+      this.keyLight.position.set(170, 250, -180);
+      this.rimLight.color.set('#b7d5f6');
+      this.rimLight.intensity = 0.85;
+      this.rimLight.position.set(-140, 120, 170);
+      this.interiorLight.intensity = 0;
+    } else if (isNight) {
+      bg = '#0f172a';
+      floorColor = '#111827';
+      exposure = 1.02;
+      useDarkGrid = true;
+      this.hemiLight.color.set('#334d7a');
+      this.hemiLight.groundColor.set('#0b101b');
+      this.hemiLight.intensity = 0.55;
+      this.keyLight.color.set('#9ec5fe');
+      this.keyLight.intensity = 1.05;
+      this.keyLight.position.set(-160, 210, -165);
+      this.rimLight.color.set('#4c6b9c');
+      this.rimLight.intensity = 0.45;
+      this.rimLight.position.set(150, 90, -140);
+      this.interiorLight.color.set('#ffb86c');
+      this.interiorLight.intensity = 4.2;
+      this.interiorLight.position.set(0, Math.max(900, this.modelCenterY + 120), 920);
+    } else {
+      this.hemiLight.color.set('#d6e5f5');
+      this.hemiLight.groundColor.set('#8f9aa6');
+      this.hemiLight.intensity = 0.95;
+      this.keyLight.color.set('#fff2df');
+      this.keyLight.intensity = 2.15;
+      this.keyLight.position.set(160, 220, 145);
+      this.rimLight.color.set('#c8ddf7');
+      this.rimLight.intensity = 0.95;
+      this.rimLight.position.set(-150, 95, -160);
+      this.interiorLight.intensity = 0;
+    }
+
     this.scene.background = new THREE.Color(bg);
     this.scene.fog = new THREE.Fog(bg, 380, 960);
-    this.renderer.toneMappingExposure = isDark ? 1.18 : 1.08;
+    this.renderer.toneMappingExposure = exposure;
 
     if (this.floorMesh) {
       const mat = this.floorMesh.material as THREE.MeshStandardMaterial;
-      mat.color.set(isDark ? '#1b222c' : '#d8e1e9');
+      mat.color.set(floorColor);
       mat.needsUpdate = true;
     }
 
@@ -283,7 +436,6 @@ export class CadViewport {
       if (!colors) return;
       const cCenter = new THREE.Color(centerColor);
       const cLine = new THREE.Color(lineColor);
-      // Center lines sit near x=0 or z=0; update vertex colors directly without recreating geometry.
       const pos = grid.geometry.getAttribute('position');
       for (let i = 0; i < pos.count; i += 1) {
         const isCenter = Math.abs(pos.getX(i)) < 1e-3 || Math.abs(pos.getZ(i)) < 1e-3;
@@ -298,14 +450,20 @@ export class CadViewport {
 
     rebuildGridColor(
       this.majorGrid,
-      isDark ? '#3a4658' : '#98a8b8',
-      isDark ? '#27303e' : '#becad5',
+      useDarkGrid ? '#3a4658' : '#98a8b8',
+      useDarkGrid ? '#27303e' : '#becad5',
     );
     rebuildGridColor(
       this.minorGrid,
-      isDark ? '#242c39' : '#cad4de',
-      isDark ? '#1f2631' : '#d0d9e2',
+      useDarkGrid ? '#242c39' : '#cad4de',
+      useDarkGrid ? '#1f2631' : '#d0d9e2',
     );
+
+    this.updateSkyDomeTexture();
+    if (this.envMode === 'house' && this.scene.fog instanceof THREE.Fog) {
+      this.scene.fog.near = 2600;
+      this.scene.fog.far = 9200;
+    }
 
     this.requestRender();
   }
@@ -399,8 +557,14 @@ export class CadViewport {
     this.modelCenterY = _boxCenter.y;
     this.partCount = packet.parts.length;
     this.triangleCount = packet.totalTriangles;
+    this.lastBounds = { min: packet.bounds.min, max: packet.bounds.max };
 
     this.applyRenderOptions();
+    this.buildSashKinematicsGroups();
+    this.applySashKinematicsTransform();
+    this.rebuildHouseEnvironment();
+    this.rebuildDimensionOverlay();
+    this.applySectionCut();
 
     const docChanged = this.lastDocumentId !== null && this.lastDocumentId !== packet.documentId;
     this.lastDocumentId = packet.documentId;
@@ -418,6 +582,111 @@ export class CadViewport {
     this.options = { ...this.options, ...next };
     this.applyRenderOptions();
     this.requestRender();
+  }
+
+  setLayerVisibility(next: Partial<{ readonly glass: boolean; readonly handles: boolean; readonly gaskets: boolean }>): void {
+    this.layerVisibility = { ...this.layerVisibility, ...next };
+    this.applyLayerVisibility();
+    this.requestRender();
+  }
+
+  setProfileFinish(finish: ProfileFinishSpec): void {
+    this.materials.setProfileFinish(finish);
+    this.requestRender();
+  }
+
+  setInteriorFinish(finish: ProfileFinishSpec): void {
+    this.materials.setInteriorFinish(finish);
+    this.requestRender();
+  }
+
+  setGlassFinish(finish: GlassFinishSpec): void {
+    this.materials.setGlassFinish(finish);
+    this.requestRender();
+  }
+
+  setShowDimensions(enabled: boolean): void {
+    this.showDimensions = enabled;
+    this.rebuildDimensionOverlay();
+    this.requestRender();
+  }
+
+  setSectionCut(axis: 'off' | 'x' | 'y' | 'z', ratio = 0.5): void {
+    this.sectionAxis = axis;
+    this.sectionRatio = THREE.MathUtils.clamp(ratio, 0.05, 0.95);
+    this.applySectionCut();
+    this.requestRender();
+  }
+
+  setSashKinematics(action: 'closed' | 'open' | 'tilt' | 'micro' | 'slide'): void {
+    const modeChanged = this.sashAction !== action;
+    this.sashAction = action;
+    this.sashTargetAmount = action === 'closed' ? 0 : 1;
+    if (modeChanged && action !== 'closed') {
+      this.sashCurrentAmount = 0;
+    }
+    if (this.isSoftwareGl) {
+      this.sashCurrentAmount = this.sashTargetAmount;
+      this.sashAnimActive = false;
+      this.applySashKinematicsTransform();
+      this.requestRender();
+      return;
+    }
+    this.sashAnimActive = true;
+    this.lastSashAnimTime = performance.now();
+    this.requestRender();
+  }
+
+  setMeasurementLine(
+    pointA: readonly [number, number, number] | null,
+    pointB: readonly [number, number, number] | null,
+  ): void {
+    this.clearMeasurementLine();
+    if (!pointA) {
+      this.requestRender();
+      return;
+    }
+
+    const markerRadius = Math.max(8, Math.min(24, this.modelRadius * 0.018));
+    const sphereGeo = new THREE.SphereGeometry(markerRadius, 14, 14);
+    const matA = new THREE.MeshBasicMaterial({ color: 0x06b6d4, depthTest: false });
+    const markerA = new THREE.Mesh(sphereGeo, matA);
+    markerA.position.set(pointA[0], pointA[1], pointA[2]);
+    markerA.renderOrder = 10;
+    this.measurementGroup.add(markerA);
+
+    if (pointB) {
+      const matB = new THREE.MeshBasicMaterial({ color: 0xf59e0b, depthTest: false });
+      const markerB = new THREE.Mesh(sphereGeo.clone(), matB);
+      markerB.position.set(pointB[0], pointB[1], pointB[2]);
+      markerB.renderOrder = 10;
+      this.measurementGroup.add(markerB);
+
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(pointA[0], pointA[1], pointA[2]),
+        new THREE.Vector3(pointB[0], pointB[1], pointB[2]),
+      ]);
+      const lineMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, depthTest: false, transparent: true, opacity: 0.95 });
+      const line = new THREE.Line(lineGeo, lineMat);
+      line.renderOrder = 9;
+      this.measurementGroup.add(line);
+    }
+
+    this.requestRender();
+  }
+
+  clearMeasurementLine(): void {
+    this.measurementGroup.traverse((child) => {
+      if (child instanceof THREE.Mesh || child instanceof THREE.Line) {
+        child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else {
+          child.material.dispose();
+        }
+      }
+    });
+    this.measurementGroup.clear();
   }
 
   /**
@@ -658,6 +927,9 @@ export class CadViewport {
     this.clearModelGroups();
     this.clearToolpathPreview();
     this.clearScalarFieldOverlay();
+    this.clearMeasurementLine();
+    this.clearDimensionOverlay();
+    this.clearSectionHelper();
     this.highlightLayer.dispose();
     this.gridGroup.traverse((child) => {
       if (
@@ -673,6 +945,15 @@ export class CadViewport {
         }
       }
     });
+    this.clearHouseEnvironment();
+    if (this.skyDome) {
+      this.skyDome.geometry.dispose();
+      (this.skyDome.material as THREE.Material).dispose();
+      this.skyDome = null;
+    }
+    this.skyTexture?.dispose();
+    this.skyTexture = null;
+    this.skyCanvas = null;
     this.contactShadow.geometry.dispose();
     (this.contactShadow.material as THREE.Material).dispose();
     this.contactShadowTexture.dispose();
@@ -688,28 +969,32 @@ export class CadViewport {
   }
 
   private setupLights(): void {
-    const hemi = new THREE.HemisphereLight('#d6e5f5', '#8f9aa6', 0.95);
-    this.scene.add(hemi);
+    this.hemiLight = new THREE.HemisphereLight('#d6e5f5', '#8f9aa6', 0.95);
+    this.scene.add(this.hemiLight);
 
-    const key = new THREE.DirectionalLight('#fff2df', 2.15);
-    key.position.set(160, 220, 145);
+    this.keyLight = new THREE.DirectionalLight('#fff2df', 2.15);
+    this.keyLight.position.set(160, 220, 145);
     if (!this.isSoftwareGl) {
-      key.castShadow = true;
-      key.shadow.mapSize.set(1024, 1024);
-      key.shadow.camera.left = -150;
-      key.shadow.camera.right = 150;
-      key.shadow.camera.top = 150;
-      key.shadow.camera.bottom = -150;
-      key.shadow.camera.near = 40;
-      key.shadow.camera.far = 520;
-      key.shadow.bias = -0.0005;
-      key.shadow.normalBias = 0.04;
+      this.keyLight.castShadow = true;
+      this.keyLight.shadow.mapSize.set(1024, 1024);
+      this.keyLight.shadow.camera.left = -150;
+      this.keyLight.shadow.camera.right = 150;
+      this.keyLight.shadow.camera.top = 150;
+      this.keyLight.shadow.camera.bottom = -150;
+      this.keyLight.shadow.camera.near = 40;
+      this.keyLight.shadow.camera.far = 520;
+      this.keyLight.shadow.bias = -0.0005;
+      this.keyLight.shadow.normalBias = 0.04;
     }
-    this.scene.add(key);
+    this.scene.add(this.keyLight);
 
-    const rim = new THREE.DirectionalLight('#c8ddf7', 0.95);
-    rim.position.set(-150, 95, -160);
-    this.scene.add(rim);
+    this.rimLight = new THREE.DirectionalLight('#c8ddf7', 0.95);
+    this.rimLight.position.set(-150, 95, -160);
+    this.scene.add(this.rimLight);
+
+    this.interiorLight = new THREE.PointLight('#ffb86c', 0, 4200, 1.2);
+    this.interiorLight.position.set(0, 1100, 920);
+    this.scene.add(this.interiorLight);
   }
 
   private setupGridAndAxes(): void {
@@ -750,19 +1035,509 @@ export class CadViewport {
     this.gridGroup.add(makeAxis([0, 0.25, axisLen], '#2e6db4'));
   }
 
+  private setupHouseEnvironment(): void {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 256;
+    this.skyCanvas = canvas;
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    this.skyTexture = texture;
+
+    const skyGeo = new THREE.SphereGeometry(5600, 32, 20);
+    const skyMat = new THREE.MeshBasicMaterial({
+      map: texture,
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+    });
+    this.skyDome = new THREE.Mesh(skyGeo, skyMat);
+    this.updateSkyDomeTexture();
+    this.rebuildHouseEnvironment();
+  }
+
+  private updateSkyDomeTexture(): void {
+    if (!this.skyCanvas || !this.skyTexture) return;
+    const ctx = this.skyCanvas.getContext('2d');
+    if (!ctx) return;
+    const grad = ctx.createLinearGradient(0, 0, 0, 256);
+    if (this.lightingMood === 'night') {
+      grad.addColorStop(0.0, '#050b18');
+      grad.addColorStop(0.45, '#0f1f3d');
+      grad.addColorStop(0.55, '#1b2c4b');
+      grad.addColorStop(1.0, '#090d16');
+    } else if (this.lightingMood === 'day') {
+      grad.addColorStop(0.0, '#2f72c4');
+      grad.addColorStop(0.38, '#7ab8f0');
+      grad.addColorStop(0.52, '#dceeff');
+      grad.addColorStop(0.58, '#c8d8e6');
+      grad.addColorStop(1.0, '#a3b1bd');
+    } else {
+      grad.addColorStop(0.0, '#89a3be');
+      grad.addColorStop(0.45, '#cbd8e6');
+      grad.addColorStop(0.55, '#e8eef5');
+      grad.addColorStop(1.0, '#c2ccd6');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 256, 256);
+    this.skyTexture.needsUpdate = true;
+  }
+
+  private clearHouseEnvironment(): void {
+    const disposed = new Set<THREE.BufferGeometry | THREE.Material>();
+    this.houseEnvGroup.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        if (!disposed.has(child.geometry)) {
+          child.geometry.dispose();
+          disposed.add(child.geometry);
+        }
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        for (const m of mats) {
+          if (!disposed.has(m)) {
+            m.dispose();
+            disposed.add(m);
+          }
+        }
+      }
+    });
+    this.houseEnvGroup.clear();
+  }
+
+  private rebuildHouseEnvironment(): void {
+    this.clearHouseEnvironment();
+    if (this.envMode !== 'house') return;
+
+    // Přesný otvor kolem rámu okna/dveří (výchozí 1200x1500, pokud ještě nebyl načten model)
+    let minX = -600;
+    let maxX = 600;
+    let minY = 0;
+    let maxY = 1500;
+    let minZ = -35;
+    let maxZ = 35;
+
+    const frameParts = this.activeParts.filter(
+      (p) =>
+        p.partId === 'frame-bottom' ||
+        p.partId === 'frame-top' ||
+        p.partId === 'frame-left' ||
+        p.partId === 'frame-right',
+    );
+    if (frameParts.length > 0) {
+      const fBox = new THREE.Box3();
+      for (const fp of frameParts) {
+        if (!fp.geometry.boundingBox) fp.geometry.computeBoundingBox();
+        if (fp.geometry.boundingBox) fBox.union(fp.geometry.boundingBox);
+      }
+      if (!fBox.isEmpty()) {
+        minX = fBox.min.x;
+        maxX = fBox.max.x;
+        minY = fBox.min.y;
+        maxY = fBox.max.y;
+        minZ = fBox.min.z;
+        maxZ = fBox.max.z;
+      }
+    } else if (this.lastBounds) {
+      [minX, minY, minZ] = this.lastBounds.min;
+      [maxX, maxY, maxZ] = this.lastBounds.max;
+    }
+
+    const wallDepth = 360;
+    const wingW = 1900;
+    const wallTopY = Math.max(maxY + 950, 2900);
+    const groundY = Math.min(0, minY - 40);
+    const wallCenterZ = (minZ + maxZ) * 0.5 - wallDepth * 0.5 + 32;
+    const openingW = Math.max(300, maxX - minX);
+    const isNight = this.lightingMood === 'night';
+
+    const plasterMat = new THREE.MeshStandardMaterial({
+      color: isNight ? '#908d87' : '#ebe5da',
+      roughness: 0.92,
+      metalness: 0.0,
+    });
+    const plinthMat = new THREE.MeshStandardMaterial({
+      color: isNight ? '#44484f' : '#7b8088',
+      roughness: 0.9,
+      metalness: 0.05,
+    });
+    const terraceMat = new THREE.MeshStandardMaterial({
+      color: isNight ? '#4e4135' : '#9c7d5c',
+      roughness: 0.82,
+      metalness: 0.02,
+    });
+    const grassMat = new THREE.MeshStandardMaterial({
+      color: isNight ? '#1f2e1f' : '#6f8c5a',
+      roughness: 0.98,
+      metalness: 0.0,
+    });
+
+    const addBox = (
+      w: number,
+      h: number,
+      d: number,
+      x: number,
+      y: number,
+      z: number,
+      mat: THREE.Material,
+    ) => {
+      if (w <= 1 || h <= 1 || d <= 1) return;
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      mesh.receiveShadow = !this.isSoftwareGl;
+      mesh.castShadow = !this.isSoftwareGl;
+      this.houseEnvGroup.add(mesh);
+    };
+
+    // Levá a pravá omítnutá stěna fasády
+    addBox(wingW, wallTopY - groundY, wallDepth, minX - wingW * 0.5, (wallTopY + groundY) * 0.5, wallCenterZ, plasterMat);
+    addBox(wingW, wallTopY - groundY, wallDepth, maxX + wingW * 0.5, (wallTopY + groundY) * 0.5, wallCenterZ, plasterMat);
+    // Nadpraží nad otvorem
+    const lintelH = wallTopY - maxY;
+    addBox(openingW, lintelH, wallDepth, (minX + maxX) * 0.5, maxY + lintelH * 0.5, wallCenterZ, plasterMat);
+    // Parapetní zeď pod oknem (jen když rám nezačíná na podlaze)
+    if (minY - groundY > 40) {
+      const sillWallH = minY - groundY;
+      addBox(openingW, sillWallH, wallDepth, (minX + maxX) * 0.5, groundY + sillWallH * 0.5, wallCenterZ, plasterMat);
+    }
+
+    // Sokl domu podél celé fasády (exteriér)
+    const facadeW = wingW * 2 + openingW;
+    addBox(facadeW + 40, 260, 26, (minX + maxX) * 0.5, groundY + 130, wallCenterZ - wallDepth * 0.5 - 12, plinthMat);
+    // Jemná střešní římsa
+    addBox(facadeW + 120, 95, wallDepth + 160, (minX + maxX) * 0.5, wallTopY + 47, wallCenterZ - 40, plinthMat);
+
+    // Dřevěná terasa v exteriéru + travnatý pás
+    addBox(facadeW + 800, 36, 2200, (minX + maxX) * 0.5, groundY - 18, wallCenterZ - wallDepth * 0.5 - 1100, terraceMat);
+    // Interiérová dubová podlaha
+    addBox(facadeW + 400, 32, 1800, (minX + maxX) * 0.5, groundY - 16, wallCenterZ + wallDepth * 0.5 + 900, terraceMat);
+    // Zahrada / okolní rovina
+    const lawnGeo = new THREE.PlaneGeometry(14000, 14000);
+    lawnGeo.rotateX(-Math.PI / 2);
+    const lawn = new THREE.Mesh(lawnGeo, grassMat);
+    lawn.position.set((minX + maxX) * 0.5, groundY - 40, wallCenterZ);
+    lawn.receiveShadow = !this.isSoftwareGl;
+    this.houseEnvGroup.add(lawn);
+  }
+
   private clearModelGroups(): void {
     for (const part of this.activeParts) {
       disposeRenderPart(part);
     }
     this.activeParts = [];
+    this.sashGroups = [];
     this.modelGroup.clear();
     this.edgesGroup.clear();
+  }
+
+  private buildSashKinematicsGroups(): void {
+    const buckets: Record<'sash-left-' | 'sash-right-' | 'sash-front-' | 'sash-', BuiltRenderPart[]> = {
+      'sash-left-': [],
+      'sash-right-': [],
+      'sash-front-': [],
+      'sash-': [],
+    };
+    for (const part of this.activeParts) {
+      if (part.partId.startsWith('sash-left-')) {
+        buckets['sash-left-'].push(part);
+      } else if (part.partId.startsWith('sash-right-')) {
+        buckets['sash-right-'].push(part);
+      } else if (part.partId.startsWith('sash-front-')) {
+        buckets['sash-front-'].push(part);
+      } else if (part.partId.startsWith('sash-') && !part.partId.startsWith('sash-back-')) {
+        buckets['sash-'].push(part);
+      }
+    }
+
+    const tmpBox = new THREE.Box3();
+    this.sashGroups = (Object.keys(buckets) as Array<keyof typeof buckets>)
+      .map((prefix) => {
+        const parts = buckets[prefix];
+        if (parts.length === 0) return null;
+        tmpBox.makeEmpty();
+        for (const p of parts) {
+          if (p.partId.includes('-handle-')) continue;
+          if (!p.geometry.boundingBox) p.geometry.computeBoundingBox();
+          if (p.geometry.boundingBox) {
+            tmpBox.union(p.geometry.boundingBox);
+          }
+        }
+        if (tmpBox.isEmpty()) return null;
+        return {
+          prefix,
+          parts,
+          minX: tmpBox.min.x,
+          maxX: tmpBox.max.x,
+          minY: tmpBox.min.y,
+          centerZ: (tmpBox.min.z + tmpBox.max.z) * 0.5,
+          width: Math.max(200, tmpBox.max.x - tmpBox.min.x),
+        };
+      })
+      .filter((g): g is NonNullable<typeof g> => g !== null);
+  }
+
+  private applySashKinematicsTransform(): void {
+    const t = this.sashCurrentAmount;
+    const mat = new THREE.Matrix4();
+    const tToPivot = new THREE.Matrix4();
+    const rot = new THREE.Matrix4();
+    const tBack = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const quat = new THREE.Quaternion();
+    const scale = new THREE.Vector3();
+
+    for (const group of this.sashGroups) {
+      mat.identity();
+      if (t > 0.0005 && this.sashAction !== 'closed') {
+        if (this.sashAction === 'slide') {
+          if (group.prefix === 'sash-front-' || group.prefix === 'sash-') {
+            mat.makeTranslation(-group.width * 0.62 * t, 0, 0);
+          }
+        } else if (this.sashAction === 'open') {
+          const isLeftLeaf = group.prefix === 'sash-left-';
+          const hingeX = isLeftLeaf ? group.minX : group.maxX;
+          const angleRad = (isLeftLeaf ? -1 : 1) * THREE.MathUtils.degToRad(42) * t;
+          tToPivot.makeTranslation(-hingeX, 0, -group.centerZ);
+          rot.makeRotationY(angleRad);
+          tBack.makeTranslation(hingeX, 0, group.centerZ);
+          mat.multiplyMatrices(tBack, rot).multiply(tToPivot);
+        } else if (this.sashAction === 'tilt' || this.sashAction === 'micro') {
+          const maxDeg = this.sashAction === 'micro' ? 3.5 : 12.5;
+          const angleRad = THREE.MathUtils.degToRad(maxDeg) * t;
+          tToPivot.makeTranslation(0, -group.minY, -group.centerZ);
+          rot.makeRotationX(angleRad);
+          tBack.makeTranslation(0, group.minY, group.centerZ);
+          mat.multiplyMatrices(tBack, rot).multiply(tToPivot);
+        }
+      }
+      mat.decompose(pos, quat, scale);
+      for (const part of group.parts) {
+        part.mesh.position.copy(pos);
+        part.mesh.quaternion.copy(quat);
+        part.mesh.scale.copy(scale);
+        part.edgeLines.position.copy(pos);
+        part.edgeLines.quaternion.copy(quat);
+        part.edgeLines.scale.copy(scale);
+      }
+    }
   }
 
   private applyRenderOptions(): void {
     this.edgesGroup.visible = this.options.showEdges && !this.options.wireframe;
     this.gridGroup.visible = this.options.showGrid;
     this.materials.setWireframe(this.options.wireframe);
+    this.applyLayerVisibility();
+  }
+
+  private applyLayerVisibility(): void {
+    for (const part of this.activeParts) {
+      let visible = true;
+      if (part.materialKey === 'glass-clear') {
+        visible = this.layerVisibility.glass;
+      } else if (part.materialKey === 'handle-steel') {
+        visible = this.layerVisibility.handles;
+      } else if (part.materialKey === 'gasket-epdm') {
+        visible = this.layerVisibility.gaskets;
+      }
+      part.mesh.visible = visible;
+      part.edgeLines.visible = visible;
+    }
+  }
+
+  private clearSectionHelper(): void {
+    if (this.sectionHelper) {
+      this.scene.remove(this.sectionHelper);
+      this.sectionHelper.geometry.dispose();
+      (this.sectionHelper.material as THREE.Material).dispose();
+      this.sectionHelper = null;
+    }
+  }
+
+  private applySectionCut(): void {
+    this.clearSectionHelper();
+    if (this.sectionAxis === 'off' || !this.lastBounds) {
+      this.materials.setClippingPlanes([]);
+      return;
+    }
+
+    const [minX, minY, minZ] = this.lastBounds.min;
+    const [maxX, maxY, maxZ] = this.lastBounds.max;
+    const sx = Math.max(200, maxX - minX);
+    const sy = Math.max(200, maxY - minY);
+    const sz = Math.max(200, maxZ - minZ);
+    const cx = (minX + maxX) * 0.5;
+    const cy = (minY + maxY) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+
+    let plane: THREE.Plane;
+    let helperGeo: THREE.PlaneGeometry;
+    const helperPos = new THREE.Vector3(cx, cy, cz);
+    const helperRot = new THREE.Euler();
+
+    if (this.sectionAxis === 'x') {
+      const cutX = minX + (maxX - minX) * this.sectionRatio;
+      plane = new THREE.Plane(new THREE.Vector3(-1, 0, 0), cutX);
+      helperGeo = new THREE.PlaneGeometry(sz * 1.45, sy * 1.2);
+      helperPos.set(cutX, cy, cz);
+      helperRot.set(0, Math.PI / 2, 0);
+    } else if (this.sectionAxis === 'y') {
+      const cutY = minY + (maxY - minY) * this.sectionRatio;
+      plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), cutY);
+      helperGeo = new THREE.PlaneGeometry(sx * 1.2, sz * 1.45);
+      helperPos.set(cx, cutY, cz);
+      helperRot.set(-Math.PI / 2, 0, 0);
+    } else {
+      const cutZ = minZ + (maxZ - minZ) * this.sectionRatio;
+      plane = new THREE.Plane(new THREE.Vector3(0, 0, -1), cutZ);
+      helperGeo = new THREE.PlaneGeometry(sx * 1.2, sy * 1.2);
+      helperPos.set(cx, cy, cutZ);
+    }
+
+    this.materials.setClippingPlanes([plane]);
+
+    const helperMat = new THREE.MeshBasicMaterial({
+      color: 0x0ea5e9,
+      transparent: true,
+      opacity: 0.14,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const helper = new THREE.Mesh(helperGeo, helperMat);
+    helper.position.copy(helperPos);
+    helper.rotation.copy(helperRot);
+    helper.renderOrder = 5;
+    this.sectionHelper = helper;
+    this.scene.add(helper);
+  }
+
+  private clearDimensionOverlay(): void {
+    this.dimensionGroup.traverse((child) => {
+      if (child instanceof THREE.Line) {
+        child.geometry.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else {
+          child.material.dispose();
+        }
+      } else if (child instanceof THREE.Sprite) {
+        child.material.map?.dispose();
+        child.material.dispose();
+      }
+    });
+    this.dimensionGroup.clear();
+  }
+
+  private makeDimensionSprite(text: string): THREE.Sprite {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.beginPath();
+      ctx.roundRect(8, 8, 240, 48, 10);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = 'bold 26px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 128, 34);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true });
+    const sprite = new THREE.Sprite(mat);
+    const scaleW = Math.max(220, this.modelRadius * 0.34);
+    sprite.scale.set(scaleW, scaleW * 0.25, 1);
+    sprite.renderOrder = 12;
+    return sprite;
+  }
+
+  private rebuildDimensionOverlay(): void {
+    this.clearDimensionOverlay();
+    if (!this.showDimensions || !this.lastBounds) {
+      return;
+    }
+
+    let [minX, minY, minZ] = this.lastBounds.min;
+    let [maxX, maxY, maxZ] = this.lastBounds.max;
+
+    // Pokud existuje rám, měříme přesné rozměry okna (nikoliv zdiva či žaluzie)
+    const frameParts = this.activeParts.filter(
+      (p) =>
+        p.partId === 'frame-bottom' ||
+        p.partId === 'frame-top' ||
+        p.partId === 'frame-left' ||
+        p.partId === 'frame-right',
+    );
+    if (frameParts.length > 0) {
+      const fBox = new THREE.Box3();
+      for (const fp of frameParts) {
+        if (!fp.geometry.boundingBox) fp.geometry.computeBoundingBox();
+        if (fp.geometry.boundingBox) fBox.union(fp.geometry.boundingBox);
+      }
+      if (!fBox.isEmpty()) {
+        minX = fBox.min.x;
+        minY = fBox.min.y;
+        minZ = fBox.min.z;
+        maxX = fBox.max.x;
+        maxY = fBox.max.y;
+        maxZ = fBox.max.z;
+      }
+    }
+
+    const widthMm = Math.round(maxX - minX);
+    const heightMm = Math.round(maxY - minY);
+    const depthMm = Math.round(maxZ - minZ);
+    const offset = Math.max(120, this.modelRadius * 0.14);
+    const tick = Math.max(26, offset * 0.18);
+    const zRef = maxZ + offset * 0.22;
+
+    const lineMat = new THREE.LineBasicMaterial({
+      color: 0x0284c7,
+      transparent: true,
+      opacity: 0.9,
+      depthTest: false,
+    });
+    const addLine = (a: [number, number, number], b: [number, number, number]) => {
+      const geo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(...a),
+        new THREE.Vector3(...b),
+      ]);
+      const line = new THREE.Line(geo, lineMat);
+      line.renderOrder = 11;
+      this.dimensionGroup.add(line);
+    };
+
+    // Šířková kóta (nahoře nad sestavou)
+    const dimY = maxY + offset;
+    addLine([minX, maxY + 18, zRef], [minX, dimY + tick, zRef]);
+    addLine([maxX, maxY + 18, zRef], [maxX, dimY + tick, zRef]);
+    addLine([minX, dimY, zRef], [maxX, dimY, zRef]);
+    const wSprite = this.makeDimensionSprite(`Š ${widthMm} mm`);
+    wSprite.position.set((minX + maxX) * 0.5, dimY + tick * 1.4, zRef);
+    this.dimensionGroup.add(wSprite);
+
+    // Výšková kóta (vpravo vedle sestavy)
+    const dimX = maxX + offset;
+    addLine([maxX + 18, minY, zRef], [dimX + tick, minY, zRef]);
+    addLine([maxX + 18, maxY, zRef], [dimX + tick, maxY, zRef]);
+    addLine([dimX, minY, zRef], [dimX, maxY, zRef]);
+    const hSprite = this.makeDimensionSprite(`V ${heightMm} mm`);
+    hSprite.position.set(dimX + tick * 2.2, (minY + maxY) * 0.5, zRef);
+    this.dimensionGroup.add(hSprite);
+
+    // Hloubková kóta (dole na boku)
+    const dimBX = minX - offset * 0.85;
+    addLine([dimBX, minY + 10, minZ], [dimBX, minY + 10, maxZ]);
+    addLine([minX - 18, minY + 10, minZ], [dimBX - tick * 0.6, minY + 10, minZ]);
+    addLine([minX - 18, minY + 10, maxZ], [dimBX - tick * 0.6, minY + 10, maxZ]);
+    const dSprite = this.makeDimensionSprite(`H ${depthMm} mm`);
+    dSprite.position.set(dimBX - tick * 1.6, minY + 10, (minZ + maxZ) * 0.5);
+    this.dimensionGroup.add(dSprite);
   }
 
   private computePresetPose(
@@ -1052,12 +1827,29 @@ export class CadViewport {
         }
       }
 
+      if (this.sashAnimActive) {
+        const now = performance.now();
+        const delta = Math.min(0.05, Math.max(0.001, (now - this.lastSashAnimTime) / 1000));
+        this.lastSashAnimTime = now;
+        this.sashCurrentAmount = THREE.MathUtils.damp(
+          this.sashCurrentAmount,
+          this.sashTargetAmount,
+          7.5,
+          delta,
+        );
+        if (Math.abs(this.sashCurrentAmount - this.sashTargetAmount) < 0.002) {
+          this.sashCurrentAmount = this.sashTargetAmount;
+          this.sashAnimActive = false;
+        }
+        this.applySashKinematicsTransform();
+      }
+
       this.controls.update();
       this.renderer.render(this.scene, this.camera);
 
       const done = (): void => {
         this.renderBusy = false;
-        if (this.renderDirty || this.transitionActive) {
+        if (this.renderDirty || this.transitionActive || this.sashAnimActive) {
           this.requestRender();
         }
       };

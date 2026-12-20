@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   Cpu,
   Play,
+  Ruler,
   ShieldCheck,
   Sliders,
   Wrench,
@@ -23,6 +24,11 @@ export interface ViewportContextMenuOverlayProps {
   readonly onDismissReport: () => void;
   readonly profileInspection?: ViewportPickedProfileInspection | null;
   readonly onDismissInspection?: () => void;
+  readonly measureModeActive?: boolean;
+  readonly measurePointA?: readonly [number, number, number] | null;
+  readonly measurePointB?: readonly [number, number, number] | null;
+  readonly onClearMeasurement?: () => void;
+  readonly onExitMeasureMode?: () => void;
 }
 
 function renderCategoryIcon(category: ContextMenuCategory) {
@@ -35,6 +41,8 @@ function renderCategoryIcon(category: ContextMenuCategory) {
       return <ShieldCheck className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />;
     case 'simulation':
       return <Cpu className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />;
+    case 'measure':
+      return <Ruler className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />;
     case 'view':
     default:
       return <Play className="h-3 w-3 opacity-70" aria-hidden="true" />;
@@ -57,6 +65,11 @@ export function ViewportContextMenuOverlay({
   onDismissReport,
   profileInspection = null,
   onDismissInspection,
+  measureModeActive = false,
+  measurePointA = null,
+  measurePointB = null,
+  onClearMeasurement,
+  onExitMeasureMode,
 }: ViewportContextMenuOverlayProps) {
   const menuRef = useRef<HTMLDivElement | null>(null);
 
@@ -241,6 +254,70 @@ export function ViewportContextMenuOverlay({
           <p className={`mt-1 truncate font-mono text-[10px] ${mutedCls}`}>
             Bod [{profileInspection.worldPointMm.join(', ')}] · rev #{profileInspection.revisionHash}
           </p>
+        </div>
+      )}
+
+      {(measureModeActive || measurePointA) && (
+        <div
+          data-testid="viewport-measurement-hud"
+          className={`absolute top-3 left-1/2 z-30 w-80 -translate-x-1/2 rounded-md border p-2.5 text-xs shadow-lg ${panelSurface}`}
+        >
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 font-semibold text-cyan-400">
+              <Ruler className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Měření ve 3D {measureModeActive ? '(aktivní)' : ''}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              {measurePointA && onClearMeasurement && (
+                <button
+                  type="button"
+                  onClick={onClearMeasurement}
+                  className={`cursor-pointer rounded px-1.5 py-0.5 text-[10px] ${
+                    isDark ? 'hover:bg-slate-700' : 'hover:bg-slate-200'
+                  }`}
+                >
+                  Vymazat
+                </button>
+              )}
+              {measureModeActive && onExitMeasureMode && (
+                <button
+                  type="button"
+                  onClick={onExitMeasureMode}
+                  className="cursor-pointer rounded bg-cyan-600 px-1.5 py-0.5 text-[10px] font-medium text-white hover:bg-cyan-500"
+                >
+                  Hotovo
+                </button>
+              )}
+            </div>
+          </div>
+          {!measurePointA && (
+            <p className={`mt-1 text-[11px] ${mutedCls}`}>
+              Klikněte na první bod (A) na 3D modelu.
+            </p>
+          )}
+          {measurePointA && !measurePointB && (
+            <p className={`mt-1 font-mono text-[10px] ${mutedCls}`}>
+              A: [{measurePointA.map((v) => Math.round(v)).join(', ')}] mm → klikněte na bod B.
+            </p>
+          )}
+          {measurePointA && measurePointB && (() => {
+            const dx = measurePointB[0] - measurePointA[0];
+            const dy = measurePointB[1] - measurePointA[1];
+            const dz = measurePointB[2] - measurePointA[2];
+            const dist = Math.hypot(dx, dy, dz);
+            return (
+              <div className="mt-1.5 space-y-1 font-mono text-[10px] tabular-nums">
+                <div className="text-sm font-semibold text-cyan-300">
+                  Vzdálenost: {dist.toFixed(1)} mm
+                </div>
+                <div className={`flex justify-between ${mutedCls}`}>
+                  <span>ΔX: {dx.toFixed(1)}</span>
+                  <span>ΔY: {dy.toFixed(1)}</span>
+                  <span>ΔZ: {dz.toFixed(1)}</span>
+                </div>
+              </div>
+            );
+          })()}
         </div>
       )}
     </>

@@ -31,5 +31,6 @@ export * from './structuralNodePostProcessor';
 export * from './cortizoSlidingAndAssociative';
 export * from './fastenerAndGasketLibrary';
 export * from './gasketThermalCoupling';
+export * from './laserSurveyIntegration';
 
 

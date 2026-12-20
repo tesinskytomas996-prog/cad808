@@ -8,7 +8,17 @@ export type MeshMaterialKey =
   | 'steel-anodized'
   | 'steel-machined'
   | 'brass'
-  | 'polymer-slate';
+  | 'polymer-slate'
+  | 'glass-clear'
+  | 'gasket-epdm'
+  | 'handle-steel'
+  | 'alert-collision'
+  | 'wall-plaster'
+  | 'sill-aluminum'
+  | 'blind-slat'
+  | 'anchor-steel'
+  | 'insect-screen'
+  | 'aluminum-interior';
 
 export interface AxisAlignedBounds {
   readonly min: readonly [number, number, number];

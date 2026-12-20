@@ -1,9 +1,7 @@
 import type { CommandRibbonTabId, WorkspaceId } from '../stores/uiStore';
 
 /**
- * Datový registr pásu příkazů (KROK 6A).
- * Komponenta AppShell z něj pouze vykresluje karty, skupiny a zástupné příkazy.
- * Všechny příkazy jsou zatím ve stavu `coming-soon` ("připravuje se").
+ * Datový registr pásu příkazů specializovaný pro okna a dveře Cortizo.
  */
 
 export type CommandIconKey =
@@ -32,7 +30,7 @@ export interface CommandItemSpec {
   readonly id: string;
   readonly label: string;
   readonly icon: CommandIconKey;
-  readonly status: 'coming-soon';
+  readonly status: 'ready';
   readonly tooltip: string;
   readonly hasDropdown?: boolean;
 }
@@ -62,103 +60,139 @@ function cmd(
   id: string,
   label: string,
   icon: CommandIconKey,
-  hasDropdown = false,
+  tooltip: string,
 ): CommandItemSpec {
   return {
     id,
     label,
     icon,
-    status: 'coming-soon',
-    tooltip: `${label} — připravuje se`,
-    hasDropdown,
+    status: 'ready',
+    tooltip,
   };
-}
-
-function buildStandardGroups(prefix: string, primaryLabel: string, primaryIcon: CommandIconKey): readonly CommandGroupSpec[] {
-  return [
-    {
-      id: `${prefix}-create`,
-      label: 'Vytvořit',
-      commands: [
-        cmd(`${prefix}-sketch`, 'Skica', 'pen-tool'),
-        cmd(`${prefix}-primary`, primaryLabel, primaryIcon, true),
-        cmd(`${prefix}-prim`, 'Tvar', 'cylinder', true),
-      ],
-    },
-    {
-      id: `${prefix}-modify`,
-      label: 'Upravit',
-      commands: [
-        cmd(`${prefix}-fillet`, 'Zaoblení', 'sparkles', true),
-        cmd(`${prefix}-cut`, 'Řez / Dělit', 'scissors'),
-        cmd(`${prefix}-move`, 'Posunout', 'move'),
-      ],
-    },
-    {
-      id: `${prefix}-assemble`,
-      label: 'Sestavit',
-      commands: [
-        cmd(`${prefix}-joint`, 'Vazba', 'link', true),
-      ],
-    },
-    {
-      id: `${prefix}-construct`,
-      label: 'Konstrukce',
-      commands: [
-        cmd(`${prefix}-plane`, 'Rovina', 'compass', true),
-      ],
-    },
-    {
-      id: `${prefix}-inspect`,
-      label: 'Zkontrolovat',
-      commands: [
-        cmd(`${prefix}-measure`, 'Měření', 'ruler'),
-        cmd(`${prefix}-analysis`, 'Analýza', 'eye', true),
-      ],
-    },
-    {
-      id: `${prefix}-insert`,
-      label: 'Vložit',
-      commands: [
-        cmd(`${prefix}-import`, 'Vložit DXF', 'upload', true),
-        cmd(`${prefix}-export`, 'Export', 'download', true),
-      ],
-    },
-    {
-      id: `${prefix}-select`,
-      label: 'Vybrat',
-      commands: [
-        cmd(`${prefix}-select`, 'Výběr', 'mouse-pointer', true),
-        cmd(`${prefix}-filter`, 'Filtr', 'filter', true),
-      ],
-    },
-  ];
 }
 
 export const COMMAND_TAB_CATALOG: readonly CommandTabSpec[] = [
   {
     id: 'solid',
-    label: 'Těleso',
-    groups: buildStandardGroups('solid', 'Vysunout', 'box'),
+    label: 'Sestava',
+    groups: [
+      {
+        id: 'cfg-presets',
+        label: 'Typ prvku',
+        commands: [
+          cmd('preset-window', 'Okno', 'box', 'Jednokřídlé otevíravé okno COR 70'),
+          cmd('preset-balcony', 'Balkonové', 'box', 'Balkonové dveře s nízkým prahem a madlem'),
+          cmd('preset-double', 'Dvoukřídlé', 'layers', 'Dvoukřídlé okno se středovým sloupkem'),
+          cmd('preset-fixed-sash', 'Fix + křídlo', 'grid', 'Pevné pole a otevíravé křídlo'),
+          cmd('preset-triple', '3-polové', 'grid', 'Třípolová okenní sestava (Fix + křídlo + Fix)'),
+          cmd('preset-sliding', 'Posuvné', 'move', 'Dvoukřídlé posuvné dveře COR 4200'),
+          cmd('preset-hs-portal', 'HS-portál', 'move', 'Zdvihově-posuvný HS-portál pro velké otvory'),
+          cmd('preset-corner-90', 'Roh 90°', 'layers', 'Rohové napojení dvou prosklených křídel v 90°'),
+        ],
+      },
+      {
+        id: 'cfg-context',
+        label: 'Kontext 3D',
+        commands: [
+          cmd('toggle-wall', 'Stavební otvor', 'box', 'Zobrazit omítku, parapet a kotvy'),
+          cmd('toggle-drip', 'Okapnice', 'sheet', 'Venkovní hliníková okapnice'),
+          cmd('toggle-blind', 'Žaluzie', 'layers', 'Venkovní žaluzie Z-90'),
+          cmd('toggle-screen', 'Síť', 'grid', 'Venkovní síť proti hmyzu'),
+          cmd('toggle-muntins', 'Příčky', 'grid', 'Meziskelní příčky 2×1'),
+        ],
+      },
+      {
+        id: 'cfg-view',
+        label: 'Zobrazení',
+        commands: [
+          cmd('toggle-dims', '3D kóty', 'ruler', 'Zapnout/vypnout živé kóty rámu'),
+          cmd('open-drawing', '2D výkres', 'sheet', 'Čelný pohled, řez profilem a nářez'),
+          cmd('solid-measure', 'Měřit 2 body', 'compass', 'Změřit vzdálenost ve 3D'),
+        ],
+      },
+    ],
   },
   {
     id: 'surface',
-    label: 'Plochy',
-    groups: buildStandardGroups('surface', 'Plocha', 'layers'),
+    label: 'Křídla',
+    groups: [
+      {
+        id: 'sash-motion',
+        label: 'Kinematika',
+        commands: [
+          cmd('sash-closed', 'Zavřít', 'box', 'Vrátit křídla do zavřené polohy'),
+          cmd('sash-open', 'Otevřít', 'move', 'Plynule otevřít křídlo dovnitř'),
+          cmd('sash-tilt', 'Sklopit', 'triangle', 'Sklopná ventilace'),
+          cmd('sash-micro', 'Mikro', 'sparkles', 'Mikroventilace (štěrbina)'),
+          cmd('sash-slide', 'Posunout', 'move', 'Posunout posuvné křídlo po kolejnici'),
+        ],
+      },
+      {
+        id: 'sash-hardware',
+        label: 'Kliky a detaily',
+        commands: [
+          cmd('handle-standard', 'Klika standard', 'wrench', 'Klasická okenní klika'),
+          cmd('handle-security', 'Klika se zámkem', 'link', 'Bezpečnostní klika s klíčem'),
+          cmd('handle-long', 'Nerez madlo', 'pen-tool', 'Dlouhé architektonické madlo'),
+        ],
+      },
+    ],
   },
   {
     id: 'mesh',
-    label: 'Síť',
-    groups: buildStandardGroups('mesh', 'Tesselace', 'triangle'),
+    label: 'Fyzika',
+    groups: [
+      {
+        id: 'phys-analysis',
+        label: 'Stavební fyzika',
+        commands: [
+          cmd('solid-analysis', 'Termoanalýza', 'eye', 'Spustit výpočet napětí a teplot'),
+          cmd('compare-variants', 'Porovnat A/B', 'layers', 'Porovnání dvou variant okna vedle sebe (cena a Uw)'),
+          cmd('open-drawing', 'Tepelný řez', 'layers', '2D řez profilem s hodnotou Uw'),
+          cmd('solid-plane', 'Mřížka / ISO', 'compass', 'Přepnout mřížku a srovnat pohled'),
+        ],
+      },
+    ],
   },
   {
     id: 'sheet',
-    label: 'Plech',
-    groups: buildStandardGroups('sheet', 'Příruba', 'sheet'),
+    label: 'Zakázka',
+    groups: [
+      {
+        id: 'order-actions',
+        label: 'Pozice a nabídka',
+        commands: [
+          cmd('order-add', '+ Do zakázky', 'box', 'Uložit aktuální okno jako novou pozici'),
+          cmd('order-open-orders', 'Seznam zakázek', 'layers', 'Správa více zakázek, stavů, archivu a záloh'),
+          cmd('order-open-quote', 'Cenová nabídka', 'sheet', 'Otevřít tisknutelnou nabídku s DPH'),
+          cmd('order-open-workshop', 'Výrobní štítek', 'wrench', 'Štítek pro dílnu a seznam kování'),
+          cmd('order-open-dossier', 'Balíček PDF', 'sheet', 'Tisk kompletní dokumentace zakázky'),
+        ],
+      },
+      {
+        id: 'order-io',
+        label: 'Zaměření & soubory',
+        commands: [
+          cmd('solid-import', 'Laser zaměření', 'upload', 'Importovat protokol ze zaměření'),
+          cmd('solid-export', 'Uložit projekt', 'download', 'Uložit projekt do souboru JSON'),
+        ],
+      },
+    ],
   },
   {
     id: 'utilities',
-    label: 'Utility',
-    groups: buildStandardGroups('utilities', 'Nástroj', 'wrench'),
+    label: 'Výroba',
+    groups: [
+      {
+        id: 'mfg-actions',
+        label: 'CAM a kusovník',
+        commands: [
+          cmd('solid-cut', '5-osý CAM', 'scissors', 'Generovat CAM dráhy pro obrábění'),
+          cmd('open-bom', 'Kusovník & řez', 'layers', 'Zobrazit kusovník aktuální pozice'),
+          cmd('order-open-cutting', 'Nářez 6000 mm', 'scissors', 'Globální optimalizace nářezu celé zakázky'),
+          cmd('order-open-workshop', 'Seznam kování', 'wrench', 'Otevřít kontrolní list kování'),
+        ],
+      },
+    ],
   },
 ];

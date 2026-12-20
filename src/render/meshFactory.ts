@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { EdgeMeshPolyline, FaceMeshRange, PartMeshPacket } from '../kernel/meshTypes';
+import type { EdgeMeshPolyline, FaceMeshRange, MeshMaterialKey, PartMeshPacket } from '../kernel/meshTypes';
 import type { MaterialLibrary } from './materials';
 
 export interface BuiltEdgeObject {
@@ -13,6 +13,7 @@ export interface BuiltEdgeObject {
 export interface BuiltRenderPart {
   readonly partId: string;
   readonly partName: string;
+  readonly materialKey: MeshMaterialKey;
   readonly geometry: THREE.BufferGeometry;
   readonly mesh: THREE.Mesh;
   readonly edgeLines: THREE.LineSegments;
@@ -36,12 +37,17 @@ export function buildRenderPart(
   geometry.computeBoundingSphere();
   geometry.computeBoundingBox();
 
+  const isGlass = packet.materialKey === 'glass-clear';
   const mesh = new THREE.Mesh(geometry, materials.byKey[packet.materialKey]);
   mesh.name = packet.name;
   mesh.userData.partId = packet.partId;
   mesh.userData.partName = packet.name;
-  mesh.castShadow = castShadows;
-  mesh.receiveShadow = castShadows;
+  mesh.userData.materialKey = packet.materialKey;
+  mesh.castShadow = castShadows && !isGlass;
+  mesh.receiveShadow = castShadows && !isGlass;
+  if (isGlass) {
+    mesh.renderOrder = 2;
+  }
 
   const edgeGeo = new THREE.EdgesGeometry(geometry, 26);
   const edgeLines = new THREE.LineSegments(edgeGeo, materials.edgeMaterial);
@@ -67,6 +73,7 @@ export function buildRenderPart(
   return {
     partId: packet.partId,
     partName: packet.name,
+    materialKey: packet.materialKey,
     geometry,
     mesh,
     edgeLines,

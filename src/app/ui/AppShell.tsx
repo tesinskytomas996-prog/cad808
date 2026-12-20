@@ -17,7 +17,6 @@ import {
   Layers,
   Link2,
   Maximize2,
-  MessageSquare,
   Moon,
   MousePointer2,
   Move,
@@ -71,6 +70,40 @@ import { SimulationLegendOverlay } from './SimulationLegendOverlay';
 import { ViewCube } from './ViewCube';
 import { ViewportContextMenuOverlay } from './ViewportContextMenuOverlay';
 import { LaserSurveyImportModal } from './LaserSurveyImportModal';
+import { OrderQuoteModal, type OrderModalTab } from './OrderQuoteModal';
+import { TechnicalDrawingModal } from './TechnicalDrawingModal';
+import { VariantCompareModal } from './VariantCompareModal';
+import {
+  buildOrderPositionFromSnapshot,
+  createNewOrderRecord,
+  loadOrdersWorkspace,
+  saveOrdersWorkspace,
+  type CortizoOrderPosition,
+  type CortizoOrderRecord,
+  type CortizoOrderStatus,
+  type CortizoOrdersWorkspaceState,
+} from '../cortizoOrderManager';
+import {
+  createRemnantRecord,
+  loadRemnantsWarehouse,
+  saveRemnantsWarehouse,
+  type CortizoBarRemnant,
+} from '../cortizoRemnantWarehouse';
+import {
+  CortizoLeftTabsPanel,
+  type CortizoLayerVisibility,
+  type LeftSidebarTabId,
+} from './CortizoLeftTabsPanel';
+import {
+  CORTIZO_CATALOG_DRAG_MIME,
+  CortizoProfileCatalogRegistry,
+} from '../cortizoCatalogRegistry';
+import {
+  CortizoCadKernelEngine,
+  type CortizoAssemblyPreset,
+  type CortizoKernelParameters,
+  type CortizoKernelSnapshot,
+} from '../cortizoCadKernelEngine';
 import {
   createCortizoAssociativeDagSession,
   type CortizoAssociativeDagSession,
@@ -186,7 +219,70 @@ export function AppShell() {
   const [profileInspection, setProfileInspection] =
     useState<ViewportPickedProfileInspection | null>(null);
   const [isSurveyModalOpen, setIsSurveyModalOpen] = useState(false);
+  const [isCatalogDraggingOver, setIsCatalogDraggingOver] = useState(false);
   const [cortizoDagSession, setCortizoDagSession] = useState<CortizoAssociativeDagSession | null>(null);
+  const [kernelSnapshot, setKernelSnapshot] = useState<CortizoKernelSnapshot | null>(null);
+  const [leftTab, setLeftTab] = useState<LeftSidebarTabId>('params');
+  const [glazingThicknessMm, setGlazingThicknessMm] = useState(28);
+  const [layerVisibility, setLayerVisibility] = useState<CortizoLayerVisibility>({
+    glass: true,
+    handles: true,
+    gaskets: true,
+  });
+  const [measureModeActive, setMeasureModeActive] = useState(false);
+  const [measurePointA, setMeasurePointA] = useState<readonly [number, number, number] | null>(null);
+  const [measurePointB, setMeasurePointB] = useState<readonly [number, number, number] | null>(null);
+  const [showDimensions3D, setShowDimensions3D] = useState(true);
+  const [sectionAxis, setSectionAxis] = useState<'off' | 'x' | 'y' | 'z'>('off');
+  const [sectionRatio, setSectionRatio] = useState(0.5);
+  const [isDrawingModalOpen, setIsDrawingModalOpen] = useState(false);
+  const [isCompareModalOpen, setIsCompareModalOpen] = useState(false);
+  const [lightingMood, setLightingMood] = useState<'studio' | 'day' | 'night'>('studio');
+  const [envMode, setEnvMode] = useState<'studio' | 'house'>('studio');
+  const [remnants, setRemnants] = useState<readonly CortizoBarRemnant[]>(
+    () => loadRemnantsWarehouse(),
+  );
+  const [orderModalOpen, setOrderModalOpen] = useState(false);
+  const [orderModalTab, setOrderModalTab] = useState<OrderModalTab>('quote');
+  const [ordersWorkspace, setOrdersWorkspace] = useState<CortizoOrdersWorkspaceState>(
+    () => loadOrdersWorkspace(),
+  );
+  const activeOrder: CortizoOrderRecord =
+    ordersWorkspace.orders.find((o) => o.id === ordersWorkspace.activeOrderId) ??
+    ordersWorkspace.orders[0] ??
+    createNewOrderRecord(1);
+  const orderPositions = activeOrder.positions;
+  const quoteSettings = activeOrder.settings;
+
+  const commitWorkspace = (
+    updater: (prev: CortizoOrdersWorkspaceState) => CortizoOrdersWorkspaceState,
+  ) => {
+    setOrdersWorkspace((prev) => {
+      const next = updater(prev);
+      saveOrdersWorkspace(next);
+      return next;
+    });
+  };
+
+  const updateActiveOrder = (
+    updater: (ord: CortizoOrderRecord) => CortizoOrderRecord,
+  ) => {
+    const now = new Date().toISOString();
+    commitWorkspace((prev) => ({
+      ...prev,
+      orders: prev.orders.map((ord) =>
+        ord.id === prev.activeOrderId ? { ...updater(ord), updatedAtIso: now } : ord,
+      ),
+    }));
+  };
+  const measureModeRef = useRef(false);
+  const measurePointARef = useRef<readonly [number, number, number] | null>(null);
+  useEffect(() => {
+    measureModeRef.current = measureModeActive;
+  }, [measureModeActive]);
+  useEffect(() => {
+    measurePointARef.current = measurePointA;
+  }, [measurePointA]);
 
   useEffect(() => {
     void createCortizoAssociativeDagSession({
@@ -218,6 +314,8 @@ export function AppShell() {
     readonly asyncDispatcher: AsyncCortizoDispatcher;
     readonly inputHandler: CortizoInputHandler;
     readonly persistence: LocalProjectPersistenceManager;
+    readonly catalogRegistry: CortizoProfileCatalogRegistry;
+    readonly cadKernel: CortizoCadKernelEngine;
   } | null>(null);
   if (!sceneServicesRef.current) {
     const graph = new UnifiedDependencyGraph(
@@ -260,10 +358,22 @@ export function AppShell() {
       asyncDispatcher: new AsyncCortizoDispatcher(dispatcher),
       inputHandler: new CortizoInputHandler(dispatcher),
       persistence: new LocalProjectPersistenceManager(),
+      catalogRegistry: new CortizoProfileCatalogRegistry(),
+      cadKernel: new CortizoCadKernelEngine(
+        {
+          profileQuery: DEFAULT_WORKFLOW_PARAMS.windowDims.systemCode,
+          sirkaMm: DEFAULT_WORKFLOW_PARAMS.windowDims.widthMm,
+          delkaMm: DEFAULT_WORKFLOW_PARAMS.windowDims.heightMm,
+          tloustkaStenyMm: 2.2,
+          posuvKridlaMm: 0,
+        },
+        dispatcher,
+      ),
     };
   }
   const dispatcherRef = sceneServicesRef.current.dispatcher;
   const asyncDispatcherRef = sceneServicesRef.current.asyncDispatcher;
+  const cadKernelRef = sceneServicesRef.current.cadKernel;
   useEffect(() => {
     setGraphTxStatus({
       revisionHash: dispatcherRef.model.graph.getActiveRevision().revisionHash,
@@ -295,7 +405,6 @@ export function AppShell() {
   const activeRibbonTab = useUiStore((s) => s.activeRibbonTab);
   const leftPanelWidth = useUiStore((s) => s.leftPanelWidth);
   const leftPanelVisible = useUiStore((s) => s.leftPanelVisible);
-  const commentsExpanded = useUiStore((s) => s.commentsExpanded);
   const expandedNodeIds = useUiStore((s) => s.expandedNodeIds);
   const hiddenNodeIds = useUiStore((s) => s.hiddenNodeIds);
   const showGrid = useUiStore((s) => s.showGrid);
@@ -306,7 +415,6 @@ export function AppShell() {
   const setActiveRibbonTab = useUiStore((s) => s.setActiveRibbonTab);
   const setLeftPanelWidth = useUiStore((s) => s.setLeftPanelWidth);
   const toggleLeftPanel = useUiStore((s) => s.toggleLeftPanel);
-  const toggleComments = useUiStore((s) => s.toggleComments);
   const toggleGrid = useUiStore((s) => s.toggleGrid);
   const toggleNodeExpanded = useUiStore((s) => s.toggleNodeExpanded);
   const toggleNodeVisibility = useUiStore((s) => s.toggleNodeVisibility);
@@ -439,63 +547,141 @@ export function AppShell() {
     );
   };
 
+  const handleAddCurrentToOrder = () => {
+    const snap = cadKernelRef.getSnapshot();
+    const pos = buildOrderPositionFromSnapshot(
+      snap,
+      cadKernelRef.getParameters(),
+      orderPositions.length,
+    );
+    updateActiveOrder((ord) => ({
+      ...ord,
+      positions: [...ord.positions, pos],
+    }));
+    setStatusMessage(
+      `Přidáno do zakázky ${quoteSettings.quoteNumber} jako ${pos.code}: ${pos.label} (${pos.unitPriceExVatCzk.toLocaleString('cs-CZ')} Kč bez DPH).`,
+    );
+  };
+
+  const handleOpenOrderQuote = (tab: OrderModalTab = 'quote') => {
+    setOrderModalTab(tab);
+    setOrderModalOpen(true);
+  };
+
   const handleDispatchRibbonCommand = (commandId: string, commandLabel: string) => {
-    const { dispatcher, inputHandler } = sceneServicesRef.current!;
-    const suffix = commandId.split('-').slice(1).join('-');
+    const { dispatcher } = sceneServicesRef.current!;
 
-    if (suffix === 'primary' || suffix === 'sketch' || suffix === 'prim') {
-      const nextWidth = Math.min(2600, wfParams.windowDims.widthMm + (suffix === 'primary' ? 50 : 25));
-      const res = dispatcher.updateSceneParameter(
-        'params:window',
-        'widthMm',
-        nextWidth,
-        `Ribbon: ${commandLabel} (widthMm=${nextWidth} mm)`,
-      );
-      if (suffix === 'prim') {
-        dispatcher.transactions.runTransaction(`Přidat B-rep profil (${commandLabel})`, () => {
-          const bodyId = `profile-${Date.now() % 10000}`;
-          dispatcher.model.upsertBrepBody({
-            bodyId,
-            profileCode: wfParams.windowDims.systemCode,
-            label: `${commandLabel} ${wfParams.windowDims.systemCode}`,
-            dimensionsMm: [70, 48, nextWidth],
-            volumeMm3: 70 * 48 * nextWidth,
-            aabb: { min: [0, 0, 0], max: [70, 48, nextWidth] },
-            approximate: wfParams.containsApproximateCrossSection,
-          });
-          selectOnly(bodyId);
-        });
-      }
-      updateWindowDims({ widthMm: nextWidth });
+    if (commandId === 'preset-window') {
+      handleApplyPreset('standard-window');
+      return;
+    }
+    if (commandId === 'preset-balcony') {
+      handleApplyPreset('balcony-door');
+      return;
+    }
+    if (commandId === 'preset-double') {
+      handleUpdateKernelParams({ sashLayout: 'double-sash' }, 'Uspořádání: Dvoukřídlé');
+      return;
+    }
+    if (commandId === 'preset-fixed-sash') {
+      handleUpdateKernelParams({ sashLayout: 'fixed-plus-sash' }, 'Uspořádání: Fix + křídlo');
+      return;
+    }
+    if (commandId === 'preset-sliding') {
+      handleApplyPreset('sliding-door');
+      return;
+    }
+    if (commandId === 'preset-triple') {
+      handleApplyPreset('triple-bay-window');
+      return;
+    }
+    if (commandId === 'preset-hs-portal') {
+      handleApplyPreset('hs-portal');
+      return;
+    }
+    if (commandId === 'preset-corner-90') {
+      handleApplyPreset('corner-window');
+      return;
+    }
+    if (commandId === 'toggle-wall') {
+      const next = !cadKernelRef.getSnapshot().hierarchy.hlavniRam.showWallOpening;
+      handleUpdateKernelParams({ showWallOpening: next }, next ? 'Stavební otvor s parapetem zapnut' : 'Stavební otvor skryt');
       viewportRef.current?.zoomExtents();
-      setStatusMessage(
-        `${commandLabel} provedeno přes CommandDispatcher → rev #${res.revisionHash.slice(0, 8)} (šířka ${nextWidth} mm).`,
-      );
+      return;
+    }
+    if (commandId === 'toggle-drip') {
+      const next = !cadKernelRef.getSnapshot().hierarchy.hlavniRam.includeDripCap;
+      handleUpdateKernelParams({ includeDripCap: next }, next ? 'Venkovní okapnice zapnuta' : 'Venkovní okapnice skryta');
+      return;
+    }
+    if (commandId === 'toggle-blind') {
+      const next = !cadKernelRef.getSnapshot().hierarchy.hlavniRam.showVenetianBlind;
+      handleUpdateKernelParams({ showVenetianBlind: next }, next ? 'Venkovní žaluzie Z-90 zapnuty' : 'Venkovní žaluzie skryty');
+      return;
+    }
+    if (commandId === 'toggle-screen') {
+      const next = !cadKernelRef.getSnapshot().hierarchy.hlavniRam.includeInsectScreen;
+      handleUpdateKernelParams({ includeInsectScreen: next }, next ? 'Síť proti hmyzu zapnuta' : 'Síť proti hmyzu skryta');
+      return;
+    }
+    if (commandId === 'toggle-muntins') {
+      const cur = cadKernelRef.getSnapshot().hierarchy.hlavniRam.muntinBarsGrid;
+      const next = cur === 'none' ? '2x1' : 'none';
+      handleUpdateKernelParams({ muntinBarsGrid: next }, next === 'none' ? 'Meziskelní příčky skryty' : 'Meziskelní příčky 2×1 zapnuty');
+      return;
+    }
+    if (commandId === 'toggle-dims') {
+      setShowDimensions3D((v) => !v);
+      return;
+    }
+    if (commandId === 'open-drawing') {
+      setIsDrawingModalOpen(true);
+      return;
+    }
+    if (commandId === 'open-bom') {
+      setLeftTab('bom');
+      return;
+    }
+    if (commandId === 'sash-closed' || commandId === 'sash-open' || commandId === 'sash-tilt' || commandId === 'sash-micro' || commandId === 'sash-slide') {
+      const action = commandId.replace('sash-', '') as 'closed' | 'open' | 'tilt' | 'micro' | 'slide';
+      handleUpdateKernelParams({ sashAction: action }, `Poloha křídla: ${commandLabel}`);
+      return;
+    }
+    if (commandId === 'handle-standard' || commandId === 'handle-security' || commandId === 'handle-long') {
+      const style = commandId === 'handle-security' ? 'security-key' : commandId === 'handle-long' ? 'long-bar' : 'standard';
+      handleUpdateKernelParams({ handleStyle: style }, `Klika: ${commandLabel}`);
+      return;
+    }
+    if (commandId === 'compare-variants') {
+      setIsCompareModalOpen(true);
+      return;
+    }
+    if (commandId === 'order-add') {
+      handleAddCurrentToOrder();
+      return;
+    }
+    if (commandId === 'order-open-orders') {
+      handleOpenOrderQuote('orders');
+      return;
+    }
+    if (commandId === 'order-open-quote') {
+      handleOpenOrderQuote('quote');
+      return;
+    }
+    if (commandId === 'order-open-cutting') {
+      handleOpenOrderQuote('cutting');
+      return;
+    }
+    if (commandId === 'order-open-workshop') {
+      handleOpenOrderQuote('workshop');
+      return;
+    }
+    if (commandId === 'order-open-dossier') {
+      handleOpenOrderQuote('dossier');
       return;
     }
 
-    if (suffix === 'fillet' || suffix === 'move' || suffix === 'joint') {
-      const nextHeight =
-        suffix === 'move'
-          ? Math.min(2600, wfParams.windowDims.heightMm + 50)
-          : wfParams.windowDims.heightMm;
-      const paramKey =
-        suffix === 'fillet' ? 'filletRadiusMm' : suffix === 'joint' ? 'miterAngleDeg' : 'heightMm';
-      const paramVal = suffix === 'fillet' ? 2.5 : suffix === 'joint' ? 45 : nextHeight;
-      const res = dispatcher.updateSceneParameter(
-        'params:window',
-        paramKey,
-        paramVal,
-        `Ribbon: ${commandLabel}`,
-      );
-      if (suffix === 'move') {
-        updateWindowDims({ heightMm: nextHeight });
-      }
-      setStatusMessage(
-        `${commandLabel} zapsáno do DAG grafu → rev #${res.revisionHash.slice(0, 8)}.`,
-      );
-      return;
-    }
+    const suffix = commandId.split('-').slice(1).join('-');
 
     if (suffix === 'cut') {
       setActiveMode('manufacture');
@@ -528,34 +714,14 @@ export function AppShell() {
     }
 
     if (suffix === 'measure') {
-      const targetId = selectedIds[0] ?? 'frame-bottom';
-      const simRes = wfSimState.result;
-      const inspectRes = inputHandler.handleRaycastPickAndInspect(
-        {
-          kind: 'face',
-          partId: targetId,
-          partName: targetId,
-          faceId: `${targetId}:face:0`,
-          edgeId: null,
-          worldPoint: [wfParams.windowDims.widthMm * 0.5, 45, 0],
-        },
-        {
-          profileLengthMm: wfParams.windowDims.widthMm,
-          profileSystemCode: wfParams.windowDims.systemCode,
-          ambientTempC: 35,
-          simulatedMaxStressMPa: simRes?.overlay.maxStressMpa,
-          simulatedMaxDispMm: simRes?.maxDisplacementMm,
-        },
-      );
-      if (inspectRes.inspection) {
-        setProfileInspection(inspectRes.inspection);
-        setStatusMessage(
-          `Měření ${targetId}: L=${wfParams.windowDims.widthMm}×${wfParams.windowDims.heightMm} mm · von Mises ${inspectRes.inspection.vonMisesStressMPa} MPa.`,
-        );
+      const next = !measureModeRef.current;
+      setMeasureModeActive(next);
+      if (next) {
+        setMeasurePointA(null);
+        setMeasurePointB(null);
+        setStatusMessage('Režim měření 2 bodů zapnut: klikněte na dva body na 3D modelu.');
       } else {
-        setStatusMessage(
-          `Měření ${targetId}: L=${wfParams.windowDims.widthMm}×${wfParams.windowDims.heightMm} mm.`,
-        );
+        setStatusMessage('Režim měření ukončen.');
       }
       return;
     }
@@ -581,20 +747,6 @@ export function AppShell() {
 
     if (suffix === 'export') {
       handleSaveDocument();
-      return;
-    }
-
-    if (suffix === 'select') {
-      selectOnly('frame-bottom');
-      setStatusMessage('Vybrán hlavní nosný profil Cortizo (frame-bottom).');
-      return;
-    }
-
-    if (suffix === 'filter') {
-      const order: SelectionFilter[] = ['all', 'origin', 'sketch', 'body', 'face', 'edge'];
-      const next = order[(order.indexOf(filter) + 1) % order.length] ?? 'all';
-      setFilter(next);
-      setStatusMessage(`Filtr výběru přepnut na: ${next}.`);
       return;
     }
 
@@ -624,9 +776,34 @@ export function AppShell() {
     const unsubCam = viewport.onCameraDirection((dir) => setCameraDir(dir));
     const unsubPick = viewport.onPick((pick) => {
       if (!pick) {
-        clearSelection();
+        if (!measureModeRef.current) {
+          clearSelection();
+        }
         return;
       }
+
+      if (measureModeRef.current) {
+        const pt: readonly [number, number, number] = [
+          pick.worldPoint[0],
+          pick.worldPoint[1],
+          pick.worldPoint[2],
+        ];
+        if (!measurePointARef.current) {
+          setMeasurePointA(pt);
+          setMeasurePointB(null);
+          setStatusMessage(
+            `Měření bod A [${pt.map((v) => Math.round(v)).join(', ')}] mm → klikněte na bod B.`,
+          );
+        } else {
+          const a = measurePointARef.current;
+          setMeasurePointB(pt);
+          setMeasureModeActive(false);
+          const dist = Math.hypot(pt[0] - a[0], pt[1] - a[1], pt[2] - a[2]);
+          setStatusMessage(`Naměřená 3D vzdálenost: ${dist.toFixed(1)} mm`);
+        }
+        return;
+      }
+
       selectOnly(pick.partId);
       const wfState = useWorkflowStore.getState();
       const simRes = wfState.simulationState.result;
@@ -645,6 +822,12 @@ export function AppShell() {
       }
     });
 
+    const unsubKernel = cadKernelRef.subscribeSceneSync((snap) => {
+      setKernelSnapshot(snap);
+      viewport.setMeshScene(snap.proxyMesh);
+    });
+    viewport.zoomExtents();
+
     const unregInputs = sceneServicesRef.current
       ? registerSceneInputListeners(sceneServicesRef.current.inputHandler, {
           onQuickCommand: (cmdId, label) => {
@@ -654,21 +837,54 @@ export function AppShell() {
       : () => undefined;
 
     return () => {
+      unsubKernel();
       unregInputs();
       unsubPick();
       unsubCam();
       viewport.dispose();
       viewportRef.current = null;
     };
-  }, [clearSelection, selectOnly, setStatusMessage]);
+  }, [cadKernelRef, clearSelection, selectOnly, setStatusMessage]);
 
   useEffect(() => {
     viewportRef.current?.setTheme(theme);
   }, [theme]);
 
   useEffect(() => {
+    viewportRef.current?.setLightingMood(lightingMood);
+  }, [lightingMood]);
+
+  useEffect(() => {
+    viewportRef.current?.setEnvironmentMode(envMode);
+  }, [envMode]);
+
+  useEffect(() => {
     viewportRef.current?.setOptions({ showGrid });
   }, [showGrid]);
+
+  useEffect(() => {
+    viewportRef.current?.setLayerVisibility(layerVisibility);
+  }, [layerVisibility]);
+
+  useEffect(() => {
+    viewportRef.current?.setMeasurementLine(measurePointA, measurePointB);
+  }, [measurePointA, measurePointB]);
+
+  useEffect(() => {
+    if (!kernelSnapshot) return;
+    viewportRef.current?.setProfileFinish(kernelSnapshot.profileFinish);
+    viewportRef.current?.setInteriorFinish(kernelSnapshot.profileFinishInterior);
+    viewportRef.current?.setGlassFinish(kernelSnapshot.glassType);
+    viewportRef.current?.setSashKinematics(kernelSnapshot.sashAction);
+  }, [kernelSnapshot]);
+
+  useEffect(() => {
+    viewportRef.current?.setShowDimensions(showDimensions3D);
+  }, [showDimensions3D]);
+
+  useEffect(() => {
+    viewportRef.current?.setSectionCut(sectionAxis, sectionRatio);
+  }, [sectionAxis, sectionRatio]);
 
   // Synchronizace barevné mapy simulace ve viewportu
   useEffect(() => {
@@ -878,6 +1094,59 @@ export function AppShell() {
 
   const handleRequestDxfImport = () => {
     setStatusMessage('CLI import přesných profilů: npm run import:profiles -- --source <cesta>');
+  };
+
+  const handleToggleLayer = (layer: keyof CortizoLayerVisibility) => {
+    setLayerVisibility((prev) => ({ ...prev, [layer]: !prev[layer] }));
+  };
+
+  const handleUpdateKernelParams = (
+    patch: Partial<CortizoKernelParameters>,
+    labelCs?: string,
+  ) => {
+    if (patch.sirkaMm !== undefined) {
+      updateWindowDims({ widthMm: patch.sirkaMm });
+    }
+    if (patch.delkaMm !== undefined) {
+      updateWindowDims({ heightMm: patch.delkaMm });
+    }
+    if (patch.glazingThicknessMm !== undefined) {
+      setGlazingThicknessMm(patch.glazingThicknessMm);
+    }
+    if (
+      patch.profileQuery === 'COR 2000' ||
+      patch.profileQuery === 'COR 60' ||
+      patch.profileQuery === 'COR 70'
+    ) {
+      updateWindowDims({ systemCode: patch.profileQuery });
+    }
+    const snap = cadKernelRef.updateParameters(patch, labelCs);
+    if (!snap.allTolerancesPassed) {
+      setStatusMessage(
+        `⚠ Překročena výrobní tolerance (${snap.alertPartIds.length} zvýrazněných dílů ve 3D).`,
+      );
+    } else if (labelCs) {
+      setStatusMessage(`${labelCs} (rev #${snap.revision})`);
+    }
+  };
+
+  const handleApplyPreset = (preset: CortizoAssemblyPreset) => {
+    const snap = cadKernelRef.applyPreset(preset);
+    updateWindowDims({
+      widthMm: snap.hierarchy.hlavniRam.sirkaMm,
+      heightMm: snap.hierarchy.hlavniRam.delkaMm,
+    });
+    if (
+      snap.hierarchy.hlavniRam.profileId === 'COR 2000' ||
+      snap.hierarchy.hlavniRam.profileId === 'COR 60' ||
+      snap.hierarchy.hlavniRam.profileId === 'COR 70'
+    ) {
+      updateWindowDims({ systemCode: snap.hierarchy.hlavniRam.profileId });
+    }
+    viewportRef.current?.zoomExtents();
+    setStatusMessage(
+      `Šablona použita: ${snap.hierarchy.hlavniRam.name} (${snap.hierarchy.hlavniRam.sirkaMm}×${snap.hierarchy.hlavniRam.delkaMm} mm, ${snap.totalMassKg} kg).`,
+    );
   };
 
   return (
@@ -1093,50 +1362,6 @@ export function AppShell() {
             ))}
           </div>
 
-          <div className="flex items-center gap-1 border-r pr-2 mr-1 border-slate-500/30">
-            <select
-              aria-label="Výběr profilu Cortizo"
-              title="Vybrat a vložit systém profilu Cortizo do sestavy"
-              value={wfParams.windowDims.systemCode}
-              onChange={(e) => {
-                const nextCode = e.target.value as 'COR 2000' | 'COR 60' | 'COR 70';
-                updateWindowDims({ systemCode: nextCode });
-                void sceneServicesRef.current?.asyncDispatcher
-                  .dispatchAsync({
-                    type: 'insert_cortizo_profile',
-                    profileCode: nextCode,
-                    lengthMm: wfParams.windowDims.widthMm,
-                    label: `Systém ${nextCode}`,
-                  })
-                  .then((rep) => {
-                    setStatusMessage(rep.message_cs);
-                    viewportRef.current?.zoomExtents();
-                  });
-              }}
-              className={`cursor-pointer rounded border px-1.5 py-0.5 text-[11px] font-medium ${
-                isDark
-                  ? 'border-[#3a475c] bg-[#161b23] text-slate-100'
-                  : 'border-slate-300 bg-white text-slate-900'
-              }`}
-            >
-              <option value="COR 70">Cortizo COR 70</option>
-              <option value="COR 60">Cortizo COR 60</option>
-              <option value="COR 2000">Cortizo COR 2000</option>
-            </select>
-            <button
-              type="button"
-              title="Vložit aktuální profil Cortizo do scény a DAG grafu"
-              onClick={() => handleDispatchRibbonCommand('solid-prim', `Profil ${wfParams.windowDims.systemCode}`)}
-              className={`cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium whitespace-nowrap ${
-                isDark
-                  ? 'bg-emerald-700/80 text-white hover:bg-emerald-600'
-                  : 'bg-emerald-600 text-white hover:bg-emerald-700'
-              }`}
-            >
-              + Vložit profil
-            </button>
-          </div>
-
           <nav aria-label="Karty příkazů" className="flex h-full items-end gap-1 overflow-x-auto">
             {COMMAND_TAB_CATALOG.map((tab) => {
               const active = tab.id === activeRibbonTab;
@@ -1250,126 +1475,56 @@ export function AppShell() {
                 ))}
               </div>
 
-              {/* Funkční strom a reaktivní parametrický panel */}
-              <div className="min-h-0 flex-1 overflow-y-auto p-2 space-y-3">
-                <div className="text-[11px] font-semibold opacity-85 uppercase tracking-wider mb-1">
-                  Struktura dokumentu
-                </div>
-                <ul className="space-y-0.5">
-                  {EMPTY_DOCUMENT_TREE.map((node) => renderTreeNode(node, 0))}
-                </ul>
-
-                <div className={`mt-3 rounded border p-2.5 space-y-2.5 ${isDark ? 'border-[#3a475c] bg-[#161b23]' : 'border-slate-300 bg-white'}`}>
-                  <div className="flex items-center justify-between text-xs font-semibold text-blue-400">
-                    <span>Parametrický řetězec</span>
-                    <span className="text-[10px] font-mono text-emerald-400">Reaktivní</span>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="opacity-75">Šířka (widthMm)</span>
-                      <span className="font-mono">{wfParams.windowDims.widthMm} mm</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={800}
-                      max={3000}
-                      step={10}
-                      value={wfParams.windowDims.widthMm}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        updateWindowDims({ widthMm: val });
-                        sceneServicesRef.current?.dispatcher.updateSceneParameter(
-                          'params:window',
-                          'widthMm',
-                          val,
-                          `Živá změna šířky (${val} mm)`
-                        );
-                        viewportRef.current?.zoomExtents();
-                      }}
-                      className="w-full accent-blue-500 cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="opacity-75">Výška (heightMm)</span>
-                      <span className="font-mono">{wfParams.windowDims.heightMm} mm</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={1000}
-                      max={3000}
-                      step={10}
-                      value={wfParams.windowDims.heightMm}
-                      onChange={(e) => {
-                        const val = Number(e.target.value);
-                        updateWindowDims({ heightMm: val });
-                        sceneServicesRef.current?.dispatcher.updateSceneParameter(
-                          'params:window',
-                          'heightMm',
-                          val,
-                          `Živá změna výšky (${val} mm)`
-                        );
-                      }}
-                      className="w-full accent-blue-500 cursor-pointer"
-                    />
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex items-center justify-between">
-                      <span className="opacity-75">Posuv křídla (Slide)</span>
-                      <span className="font-mono">{cortizoDagSession?.currentInput.requestedSlideMm ?? 0} mm</span>
-                    </div>
-                    <input
-                      type="range"
-                      min={0}
-                      max={1200}
-                      step={5}
-                      value={cortizoDagSession?.currentInput.requestedSlideMm ?? 0}
-                      onChange={(e) => {
-                        const slideVal = Number(e.target.value);
-                        if (cortizoDagSession) {
-                          import('../cortizoSlidingDagIntegration').then(({ updateCortizoAssemblyAndPropagate }) => {
-                            void updateCortizoAssemblyAndPropagate(cortizoDagSession, {
-                              requestedSlideMm: slideVal,
-                            }).then((res) => {
-                              setStatusMessage(`Kinematický posuv křídla: ${slideVal} mm (rev #${res.revision.revisionHash.slice(0, 8)})`);
-                            });
-                          });
-                        }
-                      }}
-                      className="w-full accent-emerald-500 cursor-pointer"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Kostra panelu Komentáře */}
-              <div className={`border-t ${borderLine}`}>
-                <button
-                  type="button"
-                  onClick={toggleComments}
-                  className={`flex w-full cursor-pointer items-center justify-between px-2.5 py-1.5 text-xs font-semibold ${
-                    isDark ? 'hover:bg-slate-700/40' : 'hover:bg-slate-200/70'
-                  }`}
-                >
-                  <span className="flex items-center gap-1.5">
-                    <MessageSquare className="h-3.5 w-3.5 opacity-75" />
-                    Komentáře
-                  </span>
-                  {commentsExpanded ? (
-                    <ChevronDown className="h-3.5 w-3.5" />
-                  ) : (
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  )}
-                </button>
-                {commentsExpanded && (
-                  <div className={`px-3 pb-2.5 text-[11px] ${mutedText}`}>
-                    Žádné komentáře — funkce bude doplněna.
-                  </div>
-                )}
-              </div>
+              {/* Záložkový panel: Parametry, Katalog (+ JSON extraktor), Kusovník (+ export), Historie */}
+              <CortizoLeftTabsPanel
+                isDark={isDark}
+                activeTab={leftTab}
+                onTabChange={setLeftTab}
+                dispatcher={dispatcherRef}
+                kernelSnapshot={kernelSnapshot}
+                widthMm={wfParams.windowDims.widthMm}
+                heightMm={wfParams.windowDims.heightMm}
+                systemCode={wfParams.windowDims.systemCode}
+                glazingThicknessMm={glazingThicknessMm}
+                layerVisibility={layerVisibility}
+                showDimensions3D={showDimensions3D}
+                sectionAxis={sectionAxis}
+                sectionRatio={sectionRatio}
+                onToggleDimensions3D={() => setShowDimensions3D((v) => !v)}
+                onChangeSectionCut={(axis, ratio) => {
+                  setSectionAxis(axis);
+                  setSectionRatio(ratio);
+                }}
+                onOpenTechnicalDrawing={() => setIsDrawingModalOpen(true)}
+                orderCount={orderPositions.length}
+                onAddToOrder={handleAddCurrentToOrder}
+                onOpenOrderQuote={handleOpenOrderQuote}
+                onOpenVariantCompare={() => setIsCompareModalOpen(true)}
+                onToggleLayer={handleToggleLayer}
+                onUpdateKernelParams={handleUpdateKernelParams}
+                onApplyPreset={handleApplyPreset}
+                onInstallCatalogProfile={(template, bimBodyId) => {
+                  if (bimBodyId) {
+                    selectOnly(bimBodyId);
+                  }
+                  setGraphTxStatus({
+                    revisionHash: dispatcherRef.model.graph.getActiveRevision().revisionHash,
+                    canUndo: dispatcherRef.transactions.canUndo(),
+                    canRedo: dispatcherRef.transactions.canRedo(),
+                    lastLabel: `BIM vložení ${template.name}`,
+                  });
+                  setStatusMessage(
+                    `Katalogový profil ${template.name} (${template.code}) vložen do DAG a BIM struktury.`,
+                  );
+                  viewportRef.current?.zoomExtents();
+                }}
+                onNotifyStatus={setStatusMessage}
+                documentTreeSlot={
+                  <ul className="space-y-0.5">
+                    {EMPTY_DOCUMENT_TREE.map((node) => renderTreeNode(node, 0))}
+                  </ul>
+                }
+              />
             </aside>
 
             {/* Oddělovač pro změnu šířky prohlížeče */}
@@ -1388,6 +1543,51 @@ export function AppShell() {
         {/* Centrální Three.js viewport s mřížkou, osami a kontextovým menu pravého tlačítka */}
         <main
           ref={viewportMainRef}
+          onDragOver={(e) => {
+            if (
+              e.dataTransfer.types.includes(CORTIZO_CATALOG_DRAG_MIME) ||
+              e.dataTransfer.types.includes('text/plain')
+            ) {
+              e.preventDefault();
+              e.dataTransfer.dropEffect = 'copy';
+              if (!isCatalogDraggingOver) {
+                setIsCatalogDraggingOver(true);
+              }
+            }
+          }}
+          onDragLeave={(e) => {
+            if (e.currentTarget === e.target) {
+              setIsCatalogDraggingOver(false);
+            }
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setIsCatalogDraggingOver(false);
+            const profileId =
+              e.dataTransfer.getData(CORTIZO_CATALOG_DRAG_MIME) ||
+              e.dataTransfer.getData('text/plain');
+            if (!profileId || !sceneServicesRef.current) return;
+            const { catalogRegistry, dispatcher } = sceneServicesRef.current;
+            if (!catalogRegistry.get(profileId)) return;
+            const rect = viewportMainRef.current?.getBoundingClientRect();
+            const relX = rect ? Math.round(e.clientX - rect.left) : 0;
+            const relY = rect ? Math.round(e.clientY - rect.top) : 0;
+            const dropRes = catalogRegistry.instantiateBimStructureInScene(profileId, dispatcher, {
+              lengthMm: wfParams.windowDims.widthMm,
+              dropWorldPoint: [relX, 0, relY],
+            });
+            selectOnly(dropRes.brepBody.bodyId);
+            setGraphTxStatus({
+              revisionHash: dropRes.revisionHash,
+              canUndo: dispatcher.transactions.canUndo(),
+              canRedo: dispatcher.transactions.canRedo(),
+              lastLabel: `Drop BIM: ${dropRes.template.name}`,
+            });
+            setStatusMessage(
+              `BIM struktura vytvořena přetažením: ${dropRes.template.name} (${dropRes.template.code}) · rev #${dropRes.revisionHash.slice(0, 8)}`,
+            );
+            viewportRef.current?.zoomExtents();
+          }}
           onContextMenu={(e) => {
             e.preventDefault();
             const rect = viewportMainRef.current?.getBoundingClientRect();
@@ -1400,9 +1600,16 @@ export function AppShell() {
               y: Math.max(12, Math.min(relY, maxY)),
             });
           }}
-          className="relative min-w-0 overflow-hidden"
+          className={`relative min-w-0 overflow-hidden ${isCatalogDraggingOver ? 'ring-2 ring-inset ring-blue-500' : ''}`}
         >
           <div ref={viewportMountRef} className="absolute inset-0 h-full w-full" />
+          {isCatalogDraggingOver && (
+            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center bg-blue-600/15">
+              <div className="rounded-md border border-blue-400 bg-[#161b23]/90 px-4 py-2 text-xs font-medium text-blue-100 shadow-lg">
+                Pusťte profil Cortizo pro automatické vytvoření BIM struktury
+              </div>
+            </div>
+          )}
 
           {!leftPanelVisible && (
             <button
@@ -1488,6 +1695,174 @@ export function AppShell() {
             >
               <Grid3x3 className="h-3.5 w-3.5" />
             </button>
+            <button
+              type="button"
+              title="Zobrazit/skrýt 3D kóty"
+              aria-label="Přepnout 3D kóty"
+              onClick={() => setShowDimensions3D((v) => !v)}
+              className={`${navBtnCls} ${showDimensions3D ? 'text-blue-400' : ''}`}
+            >
+              <Ruler className="h-3.5 w-3.5" />
+            </button>
+            <button
+              type="button"
+              title="Otevřít 2D výkres s kótami a tiskem"
+              aria-label="Otevřít 2D výkres"
+              onClick={() => setIsDrawingModalOpen(true)}
+              className={navBtnCls}
+            >
+              <Sheet className="h-3.5 w-3.5" />
+            </button>
+            <div className="mx-1 h-4 w-px bg-slate-500/40" />
+            {kernelSnapshot?.hierarchy.hlavniRam.slidingTrack ? (
+              <button
+                type="button"
+                title="Plynule posunout křídlo"
+                onClick={() =>
+                  handleUpdateKernelParams(
+                    { sashAction: kernelSnapshot.sashAction === 'slide' ? 'closed' : 'slide' },
+                    kernelSnapshot.sashAction === 'slide' ? 'Křídlo zavřeno' : 'Křídlo posunuto',
+                  )
+                }
+                className={`cursor-pointer rounded px-2 py-1 text-[10px] font-semibold whitespace-nowrap ${
+                  kernelSnapshot.sashAction === 'slide'
+                    ? 'bg-blue-600 text-white'
+                    : isDark
+                      ? 'text-slate-200 hover:bg-slate-700/80'
+                      : 'text-slate-700 hover:bg-slate-200'
+                }`}
+              >
+                {kernelSnapshot.sashAction === 'slide' ? 'Zavřít' : 'Posunout'}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  title="Plynule otevřít / zavřít křídlo"
+                  onClick={() =>
+                    handleUpdateKernelParams(
+                      { sashAction: kernelSnapshot?.sashAction === 'open' ? 'closed' : 'open' },
+                      kernelSnapshot?.sashAction === 'open' ? 'Křídlo zavřeno' : 'Křídlo otevřeno',
+                    )
+                  }
+                  className={`cursor-pointer rounded px-2 py-1 text-[10px] font-semibold whitespace-nowrap ${
+                    kernelSnapshot?.sashAction === 'open'
+                      ? 'bg-blue-600 text-white'
+                      : isDark
+                        ? 'text-slate-200 hover:bg-slate-700/80'
+                        : 'text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {kernelSnapshot?.sashAction === 'open' ? 'Zavřít' : 'Otevřít'}
+                </button>
+                <button
+                  type="button"
+                  title="Sklopná ventilace"
+                  onClick={() =>
+                    handleUpdateKernelParams(
+                      { sashAction: kernelSnapshot?.sashAction === 'tilt' ? 'closed' : 'tilt' },
+                      kernelSnapshot?.sashAction === 'tilt' ? 'Křídlo zavřeno' : 'Křídlo sklopeno',
+                    )
+                  }
+                  className={`cursor-pointer rounded px-2 py-1 text-[10px] font-semibold whitespace-nowrap ${
+                    kernelSnapshot?.sashAction === 'tilt'
+                      ? 'bg-sky-600 text-white'
+                      : isDark
+                        ? 'text-slate-200 hover:bg-slate-700/80'
+                        : 'text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  Sklopit
+                </button>
+              </>
+            )}
+            <div className="mx-1 h-4 w-px bg-slate-500/40" />
+            <div className="flex items-center gap-0.5" role="group" aria-label="Světelný režim">
+              {(
+                [
+                  { id: 'studio', label: 'Studio' },
+                  { id: 'day', label: 'Den' },
+                  { id: 'night', label: 'Noc' },
+                ] as const
+              ).map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  title={`Světelný režim: ${m.label}`}
+                  onClick={() => setLightingMood(m.id)}
+                  className={`cursor-pointer rounded px-1.5 py-1 text-[10px] font-medium whitespace-nowrap ${
+                    lightingMood === m.id
+                      ? 'bg-amber-500/90 text-slate-950 font-semibold'
+                      : isDark
+                        ? 'text-slate-300 hover:bg-slate-700/80'
+                        : 'text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <div className="mx-0.5 h-4 w-px bg-slate-500/40" />
+            <div className="flex items-center gap-0.5" role="group" aria-label="Prostředí 3D scény">
+              {(
+                [
+                  { id: 'studio', label: 'Studio' },
+                  { id: 'house', label: 'Dům' },
+                ] as const
+              ).map((em) => (
+                <button
+                  key={em.id}
+                  type="button"
+                  title={em.id === 'house' ? 'Fasáda domu, terasa a obloha' : 'Čisté CAD studio'}
+                  onClick={() => setEnvMode(em.id)}
+                  className={`cursor-pointer rounded px-1.5 py-1 text-[10px] font-medium whitespace-nowrap ${
+                    envMode === em.id
+                      ? 'bg-sky-600 text-white font-semibold'
+                      : isDark
+                        ? 'text-slate-300 hover:bg-slate-700/80'
+                        : 'text-slate-700 hover:bg-slate-200'
+                  }`}
+                >
+                  {em.label}
+                </button>
+              ))}
+            </div>
+            <div className="mx-0.5 h-4 w-px bg-slate-500/40" />
+            <button
+              type="button"
+              title="Pohled z exteriéru (okapnice, síť, žaluzie)"
+              onClick={() => {
+                viewportRef.current?.setViewSide('exterior');
+                setStatusMessage('Pohled z exteriéru.');
+              }}
+              className={`cursor-pointer rounded px-1.5 py-1 text-[10px] font-medium whitespace-nowrap ${
+                isDark ? 'text-slate-300 hover:bg-slate-700/80' : 'text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              Ext
+            </button>
+            <button
+              type="button"
+              title="Pohled z interiéru (klika, zasklívací lišty)"
+              onClick={() => {
+                viewportRef.current?.setViewSide('interior');
+                setStatusMessage('Pohled z interiéru.');
+              }}
+              className={`cursor-pointer rounded px-1.5 py-1 text-[10px] font-medium whitespace-nowrap ${
+                isDark ? 'text-slate-300 hover:bg-slate-700/80' : 'text-slate-700 hover:bg-slate-200'
+              }`}
+            >
+              Int
+            </button>
+            <div className="mx-1 h-4 w-px bg-slate-500/40" />
+            <button
+              type="button"
+              title="Otevřít cenovou nabídku, nářez 6000 mm a výrobní štítky"
+              onClick={() => handleOpenOrderQuote('quote')}
+              className="cursor-pointer rounded bg-emerald-600/90 px-2 py-1 text-[10px] font-semibold text-white whitespace-nowrap hover:bg-emerald-500"
+            >
+              Nabídka ({orderPositions.length})
+            </button>
           </div>
 
           {/* Legenda barevné mapy simulace */}
@@ -1519,6 +1894,8 @@ export function AppShell() {
                 Boolean(sceneServicesRef.current?.dispatcher.transactions.canRedo()),
               hasToolpath: Boolean(wfCamState.toolpathPlan),
               hasSimulationResult: Boolean(wfSimState.result),
+              measureModeActive,
+              hasMeasurement: Boolean(measurePointA),
             })}
             onSelectAction={(actionId) => {
               const verificationSteps = wfCamState.toolpathPlan
@@ -1528,7 +1905,14 @@ export function AppShell() {
                 dispatcher: sceneServicesRef.current?.dispatcher,
                 targetParamNodeId: 'params:window',
                 windowDims: wfParams.windowDims,
-                onUpdateWindowDims: (patch) => updateWindowDims(patch),
+                onUpdateWindowDims: (patch) => {
+                  updateWindowDims(patch);
+                  cadKernelRef.updateParameters({
+                    sirkaMm: patch.widthMm,
+                    delkaMm: patch.heightMm,
+                    profileQuery: patch.systemCode,
+                  });
+                },
                 onSwitchWorkspace: (mode) => setActiveMode(mode),
                 onGenerateCam: () => generateCamToolpath(),
                 onRunSimulation: () => void runSimulation(),
@@ -1538,6 +1922,23 @@ export function AppShell() {
                 onZoomExtents: () => viewportRef.current?.zoomExtents(),
                 currentVerificationSteps: verificationSteps,
                 onReportCollision: (rep) => setCollisionReport(rep),
+                onToggleMeasureMode: () => {
+                  setMeasureModeActive((prev) => {
+                    const next = !prev;
+                    if (next) {
+                      setMeasurePointA(null);
+                      setMeasurePointB(null);
+                    }
+                    return next;
+                  });
+                },
+                onClearMeasurement: () => {
+                  setMeasurePointA(null);
+                  setMeasurePointB(null);
+                },
+                onOpenBomTab: () => setLeftTab('bom'),
+                onToggleLayer: handleToggleLayer,
+                onApplyPreset: handleApplyPreset,
                 onInspectProfileIntegrity: () => {
                   const targetId = selectedIds[0] ?? 'frame-bottom';
                   const simRes = wfSimState.result;
@@ -1570,6 +1971,14 @@ export function AppShell() {
             onDismissReport={() => setCollisionReport(null)}
             profileInspection={profileInspection}
             onDismissInspection={() => setProfileInspection(null)}
+            measureModeActive={measureModeActive}
+            measurePointA={measurePointA}
+            measurePointB={measurePointB}
+            onClearMeasurement={() => {
+              setMeasurePointA(null);
+              setMeasurePointB(null);
+            }}
+            onExitMeasureMode={() => setMeasureModeActive(false)}
           />
         </main>
 
@@ -1745,7 +2154,11 @@ export function AppShell() {
       <footer className={`flex items-center justify-between border-t px-3 text-[10px] font-mono ${subBarBg}`}>
         <div className="flex items-center gap-3">
           <span className="text-emerald-400 font-semibold">
-            [{asyncStatusCode}]
+            {asyncStatusCode === 'READY'
+              ? 'Připraveno'
+              : asyncStatusCode === 'ROLLED_BACK'
+                ? 'Vráceno'
+                : 'Synchronizováno'}
           </span>
           <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>
             Jednotky: <strong>{units}</strong>
@@ -1771,6 +2184,176 @@ export function AppShell() {
           setStatusMessage(`Zaměření aplikováno: nové rozměry ${res.updatedWidthMm}×${res.updatedHeightMm} mm (rev #${res.revisionHash.slice(0, 8)})`);
         }}
         onClose={() => setIsSurveyModalOpen(false)}
+      />
+      <TechnicalDrawingModal
+        isOpen={isDrawingModalOpen}
+        isDark={isDark}
+        snapshot={kernelSnapshot}
+        onClose={() => setIsDrawingModalOpen(false)}
+      />
+      <VariantCompareModal
+        isOpen={isCompareModalOpen}
+        isDark={isDark}
+        currentParams={cadKernelRef.getParameters()}
+        currentSnapshot={kernelSnapshot}
+        onApplyParams={(params, labelCs) => handleUpdateKernelParams(params, labelCs)}
+        onClose={() => setIsCompareModalOpen(false)}
+      />
+      <OrderQuoteModal
+        key={orderModalTab}
+        isOpen={orderModalOpen}
+        initialTab={orderModalTab}
+        isDark={isDark}
+        orders={ordersWorkspace.orders}
+        activeOrderId={activeOrder.id}
+        activeStatus={activeOrder.status}
+        positions={orderPositions}
+        settings={quoteSettings}
+        onSelectOrder={(id) => {
+          commitWorkspace((prev) => ({ ...prev, activeOrderId: id }));
+          const chosen = ordersWorkspace.orders.find((o) => o.id === id);
+          if (chosen) {
+            setStatusMessage(`Aktivní zakázka přepnuta na ${chosen.settings.quoteNumber}.`);
+          }
+        }}
+        onCreateOrder={() => {
+          const nextOrd = createNewOrderRecord(ordersWorkspace.orders.length + 1);
+          commitWorkspace((prev) => ({
+            ...prev,
+            activeOrderId: nextOrd.id,
+            orders: [nextOrd, ...prev.orders],
+          }));
+          setStatusMessage(`Vytvořena nová zakázka ${nextOrd.settings.quoteNumber}.`);
+        }}
+        onDuplicateOrder={(id) => {
+          const src = ordersWorkspace.orders.find((o) => o.id === id);
+          if (!src) return;
+          const now = new Date().toISOString();
+          const seq = ordersWorkspace.orders.length + 1;
+          const year = new Date().getFullYear();
+          const copy: CortizoOrderRecord = {
+            ...src,
+            id: `ord-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+            status: 'draft',
+            settings: {
+              ...src.settings,
+              quoteNumber: `CN-${year}-${String(seq).padStart(3, '0')}`,
+              projectTitle: `${src.settings.projectTitle} (kopie)`,
+            },
+            createdAtIso: now,
+            updatedAtIso: now,
+          };
+          commitWorkspace((prev) => ({
+            ...prev,
+            activeOrderId: copy.id,
+            orders: [copy, ...prev.orders],
+          }));
+          setStatusMessage(`Zakázka zkopírována jako ${copy.settings.quoteNumber}.`);
+        }}
+        onDeleteOrder={(id) => {
+          commitWorkspace((prev) => {
+            if (prev.orders.length <= 1) return prev;
+            const remaining = prev.orders.filter((o) => o.id !== id);
+            const activeOrderId =
+              prev.activeOrderId === id ? remaining[0]!.id : prev.activeOrderId;
+            return { ...prev, activeOrderId, orders: remaining };
+          });
+        }}
+        onUpdateOrderStatus={(id, status: CortizoOrderStatus) => {
+          const now = new Date().toISOString();
+          commitWorkspace((prev) => ({
+            ...prev,
+            orders: prev.orders.map((o) =>
+              o.id === id ? { ...o, status, updatedAtIso: now } : o,
+            ),
+          }));
+        }}
+        onUpdateSettings={(patch) => {
+          updateActiveOrder((ord) => ({
+            ...ord,
+            settings: { ...ord.settings, ...patch },
+          }));
+        }}
+        onAddCurrentPosition={handleAddCurrentToOrder}
+        onUpdateQuantity={(id, delta) => {
+          updateActiveOrder((ord) => ({
+            ...ord,
+            positions: ord.positions.map((p) =>
+              p.id === id ? { ...p, quantity: Math.max(1, p.quantity + delta) } : p,
+            ),
+          }));
+        }}
+        onUpdatePosition={(id, patch) => {
+          updateActiveOrder((ord) => ({
+            ...ord,
+            positions: ord.positions.map((p) => (p.id === id ? { ...p, ...patch } : p)),
+          }));
+        }}
+        onImportOrder={(positions, settings) => {
+          updateActiveOrder((ord) => ({
+            ...ord,
+            positions,
+            settings,
+          }));
+          setStatusMessage(`Importována zakázka ${settings.quoteNumber} (${positions.length} pozic).`);
+        }}
+        onDuplicatePosition={(id) => {
+          updateActiveOrder((ord) => {
+            const found = ord.positions.find((p) => p.id === id);
+            if (!found) return ord;
+            const copy: CortizoOrderPosition = {
+              ...found,
+              id: `pos-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+              code: `P-${String(ord.positions.length + 1).padStart(2, '0')}`,
+              label: `${found.label} (kopie)`,
+              createdAtIso: new Date().toISOString(),
+            };
+            return { ...ord, positions: [...ord.positions, copy] };
+          });
+        }}
+        onDeletePosition={(id) => {
+          updateActiveOrder((ord) => ({
+            ...ord,
+            positions: ord.positions.filter((p) => p.id !== id),
+          }));
+        }}
+        onLoadPosition={(pos) => {
+          handleUpdateKernelParams(pos.params, `Načtena pozice ${pos.code}: ${pos.label}`);
+          viewportRef.current?.zoomExtents();
+        }}
+        remnants={remnants}
+        onAddRemnants={(items) => {
+          setRemnants((prev) => {
+            const next = [...items, ...prev];
+            saveRemnantsWarehouse(next);
+            return next;
+          });
+          setStatusMessage(`Přidáno ${items.length} odřezků do skladu zbytků.`);
+        }}
+        onDeleteRemnant={(id) => {
+          setRemnants((prev) => {
+            const next = prev.filter((r) => r.id !== id);
+            saveRemnantsWarehouse(next);
+            return next;
+          });
+        }}
+        onAddManualRemnant={(input) => {
+          const item = createRemnantRecord({
+            profileId: input.profileId,
+            finishCode: input.finishCode,
+            finishHex: '#475569',
+            lengthMm: input.lengthMm,
+            sourceQuoteNumber: 'SKLAD',
+            note: input.note,
+          });
+          setRemnants((prev) => {
+            const next = [item, ...prev];
+            saveRemnantsWarehouse(next);
+            return next;
+          });
+          setStatusMessage(`Ručně přidán zbytek ${item.profileId} ${item.finishCode} (${item.lengthMm} mm).`);
+        }}
+        onClose={() => setOrderModalOpen(false)}
       />
     </div>
   );

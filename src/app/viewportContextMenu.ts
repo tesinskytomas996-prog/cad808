@@ -27,6 +27,7 @@ export type ContextMenuCategory =
   | 'cam'
   | 'collision'
   | 'simulation'
+  | 'measure'
   | 'view';
 
 export interface ViewportContextSnapshot {
@@ -37,6 +38,8 @@ export interface ViewportContextSnapshot {
   readonly canRedo: boolean;
   readonly hasToolpath: boolean;
   readonly hasSimulationResult: boolean;
+  readonly measureModeActive?: boolean;
+  readonly hasMeasurement?: boolean;
   readonly pointerClientPos?: readonly [number, number];
 }
 
@@ -77,6 +80,11 @@ export interface ContextActionExecutionHandlers {
   readonly twinScene?: DigitalTwinSceneObstacles;
   readonly onReportCollision?: (report: MultiAxisCollisionReport) => void;
   readonly onInspectProfileIntegrity?: () => void;
+  readonly onToggleMeasureMode?: () => void;
+  readonly onClearMeasurement?: () => void;
+  readonly onOpenBomTab?: () => void;
+  readonly onToggleLayer?: (layer: 'glass' | 'handles' | 'gaskets') => void;
+  readonly onApplyPreset?: (preset: 'sliding-door' | 'window-with-fanlight') => void;
   readonly onNotifyStatus: (message_cs: string) => void;
 }
 
@@ -199,18 +207,74 @@ export function resolveViewportContextMenu(
       : []),
   ];
 
+  const measureAndLayersItems: ContextMenuActionItem[] = [
+    {
+      id: 'measure-toggle-2pt',
+      label: snapshot.measureModeActive
+        ? 'Ukončit režim měření (2 body)'
+        : 'Měřit vzdálenost (2 body ve 3D)',
+      shortcutHint: '2pt',
+      category: 'measure',
+    },
+    ...(snapshot.hasMeasurement
+      ? [
+          {
+            id: 'measure-clear',
+            label: 'Vymazat měřicí úsečku',
+            category: 'measure' as const,
+          },
+        ]
+      : []),
+    {
+      id: 'part-open-bom',
+      label: 'Otevřít kusovník a nářezový plán',
+      category: 'measure',
+    },
+    {
+      id: 'layer-toggle-glass',
+      label: 'Zobrazit / skrýt zasklení',
+      category: 'view',
+    },
+    {
+      id: 'layer-toggle-handles',
+      label: 'Zobrazit / skrýt kliky',
+      category: 'view',
+    },
+    {
+      id: 'layer-toggle-gaskets',
+      label: 'Zobrazit / skrýt těsnění',
+      category: 'view',
+    },
+  ];
+
+  const presetItems: ContextMenuActionItem[] = [
+    {
+      id: 'preset-sliding-door',
+      label: 'Šablona: Posuvné dveře',
+      category: 'parametric',
+    },
+    {
+      id: 'preset-fanlight',
+      label: 'Šablona: Okno s nadsvětlíkem',
+      category: 'parametric',
+    },
+  ];
+
   // Řazení skupin podle aktivního kontextu (Fusion 360 ergonomika)
   const groups: ContextMenuGroup[] = [];
   if (snapshot.workspaceMode === 'manufacture') {
     groups.push({ id: 'grp-collision', title: 'Bezpečnost stroje (Digital Twin)', items: collisionItems });
     groups.push({ id: 'grp-cam', title: '5-osé CAM operace', items: camItems });
-    groups.push({ id: 'grp-param', title: 'Parametrická geometrie', items: parametricItems });
+    groups.push({ id: 'grp-measure', title: 'Měření a vrstvy', items: measureAndLayersItems });
+    groups.push({ id: 'grp-param', title: 'Parametrická geometrie', items: [...parametricItems, ...presetItems] });
   } else if (snapshot.workspaceMode === 'simulation') {
     groups.push({ id: 'grp-sim', title: 'Simulace a napětí', items: simulationItems });
-    groups.push({ id: 'grp-param', title: 'Parametrické úpravy', items: parametricItems });
+    groups.push({ id: 'grp-measure', title: 'Měření a vrstvy', items: measureAndLayersItems });
+    groups.push({ id: 'grp-param', title: 'Parametrické úpravy', items: [...parametricItems, ...presetItems] });
     groups.push({ id: 'grp-collision', title: 'Ověření vyrobitelnosti', items: collisionItems });
   } else {
-    groups.push({ id: 'grp-param', title: 'Parametrické úpravy', items: parametricItems });
+    groups.push({ id: 'grp-param', title: 'Parametrické úpravy a šablony', items: [...parametricItems, ...presetItems] });
+    groups.push({ id: 'grp-measure', title: 'Měření, kusovník a vrstvy', items: measureAndLayersItems });
     groups.push({ id: 'grp-sim', title: 'Inspekce deformací a napětí', items: simulationItems });
     groups.push({ id: 'grp-cam', title: 'CAM a výroba', items: camItems });
     groups.push({ id: 'grp-collision', title: 'Kontrola kolizí', items: collisionItems });
@@ -456,6 +520,62 @@ export function executeViewportContextAction(
     case 'view-clear-selection': {
       ctx.onClearSelection();
       const msg = 'Výběr zrušen.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'measure-toggle-2pt': {
+      ctx.onToggleMeasureMode?.();
+      const msg = 'Přepnut režim měření 2 bodů ve 3D (klikněte postupně na dva body modelu).';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'measure-clear': {
+      ctx.onClearMeasurement?.();
+      const msg = 'Měřicí úsečka vymazána.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'part-open-bom': {
+      ctx.onOpenBomTab?.();
+      const msg = 'Otevřena záložka Kusovník a nářezový plán.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'layer-toggle-glass': {
+      ctx.onToggleLayer?.('glass');
+      const msg = 'Přepnuta viditelnost zasklení.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'layer-toggle-handles': {
+      ctx.onToggleLayer?.('handles');
+      const msg = 'Přepnuta viditelnost klik.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'layer-toggle-gaskets': {
+      ctx.onToggleLayer?.('gaskets');
+      const msg = 'Přepnuta viditelnost těsnění.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'preset-sliding-door': {
+      ctx.onApplyPreset?.('sliding-door');
+      const msg = 'Použita šablona Posuvné dveře.';
+      ctx.onNotifyStatus(msg);
+      return { ok: true, message_cs: msg };
+    }
+
+    case 'preset-fanlight': {
+      ctx.onApplyPreset?.('window-with-fanlight');
+      const msg = 'Použita šablona Okno s nadsvětlíkem.';
       ctx.onNotifyStatus(msg);
       return { ok: true, message_cs: msg };
     }
