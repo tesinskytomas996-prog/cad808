@@ -1,6 +1,6 @@
 {
-  "name": "Remix Parametric CAD Engine",
-  "description": "Webový parametrický CAD engine s oddělenými vrstvami data, kernel (Web Worker), render (Three.js), app a extensions.",
+  "name": "Remix Pokrocila Verze App 2.0",
+  "description": "An advanced software version featuring updated code repositories and development resources hosted on GitHub.",
   "requestFramePermissions": [],
   "majorCapabilities": [
     "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"

@@ -1,0 +1,357 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Public-safe B2B engineer/company profile bound strictly to the authenticated UID (no email/phone PII exposed).",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Engineer display name."
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 120,
+          "description": "Company or fabrication workshop name."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last update."
+        }
+      },
+      "required": ["uid", "displayName", "companyName", "updatedAt"]
+    },
+    "WinterGardenProject": {
+      "title": "WinterGardenProject",
+      "description": "Saved Cortizo parametric winter garden CAD project with commercial B2B quote settings.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "projectName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "B2B project reference name."
+        },
+        "clientName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Customer or contractor label."
+        },
+        "footprintShape": {
+          "type": "string",
+          "enum": ["rectangle", "l-shape", "angled"],
+          "description": "Winter garden footprint geometry."
+        },
+        "widthMm": {
+          "type": "number",
+          "description": "Primary width in millimeters (1800..12000)."
+        },
+        "depthMm": {
+          "type": "number",
+          "description": "Primary depth in millimeters (1200..6500)."
+        },
+        "wingWidthMm": {
+          "type": "number",
+          "description": "L-shape wing width in millimeters (1200..6000)."
+        },
+        "wingDepthMm": {
+          "type": "number",
+          "description": "L-shape wing depth in millimeters (1200..5000)."
+        },
+        "chamferWidthMm": {
+          "type": "number",
+          "description": "Angled corner chamfer X in millimeters (400..3000)."
+        },
+        "chamferDepthMm": {
+          "type": "number",
+          "description": "Angled corner chamfer Z in millimeters (400..3000)."
+        },
+        "frontHeightMm": {
+          "type": "number",
+          "description": "Eave height in millimeters (1800..4000)."
+        },
+        "ridgeHeightMm": {
+          "type": "number",
+          "description": "Ridge height in millimeters (2200..4800)."
+        },
+        "rafterCount": {
+          "type": "integer",
+          "description": "Number of COR Roof rafters (2..18)."
+        },
+        "frontSliderSashes": {
+          "type": "integer",
+          "description": "Number of COR 4200 sliding sashes (2..6)."
+        },
+        "finish": {
+          "type": "string",
+          "enum": ["ral-7016", "anodized", "ral-9016", "woodgrain"],
+          "description": "Surface finish code."
+        },
+        "glassType": {
+          "type": "string",
+          "enum": ["triple-vsg", "double-vsg"],
+          "description": "Glazing specification."
+        },
+        "snowZone": {
+          "type": "string",
+          "enum": ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"],
+          "description": "Czech CSN EN 1991-1-3 snow load zone."
+        },
+        "showDimensions": {
+          "type": "boolean",
+          "description": "Display 3D dimension gizmos."
+        },
+        "unitMarginPercent": {
+          "type": "number",
+          "description": "Commercial margin percent (0..100)."
+        },
+        "vatRatePercent": {
+          "type": "number",
+          "description": "VAT rate percent (0..25)."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["CZK", "EUR"],
+          "description": "Commercial offer currency."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["draft", "quoted", "approved"],
+          "description": "Workflow state (approved is terminal lock)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "projectName",
+        "clientName",
+        "footprintShape",
+        "widthMm",
+        "depthMm",
+        "wingWidthMm",
+        "wingDepthMm",
+        "chamferWidthMm",
+        "chamferDepthMm",
+        "frontHeightMm",
+        "ridgeHeightMm",
+        "rafterCount",
+        "frontSliderSashes",
+        "finish",
+        "glassType",
+        "snowZone",
+        "showDimensions",
+        "unitMarginPercent",
+        "vatRatePercent",
+        "currency",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanyPreset": {
+      "title": "CompanyPreset",
+      "description": "User-saved reusable Cortizo winter garden engineering preset.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "presetName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Company preset label."
+        },
+        "footprintShape": {
+          "type": "string",
+          "enum": ["rectangle", "l-shape", "angled"],
+          "description": "Preset footprint geometry."
+        },
+        "widthMm": {
+          "type": "number",
+          "description": "Primary width in mm."
+        },
+        "depthMm": {
+          "type": "number",
+          "description": "Primary depth in mm."
+        },
+        "wingWidthMm": {
+          "type": "number",
+          "description": "L-shape wing width in mm."
+        },
+        "wingDepthMm": {
+          "type": "number",
+          "description": "L-shape wing depth in mm."
+        },
+        "chamferWidthMm": {
+          "type": "number",
+          "description": "Chamfer X in mm."
+        },
+        "chamferDepthMm": {
+          "type": "number",
+          "description": "Chamfer Z in mm."
+        },
+        "frontHeightMm": {
+          "type": "number",
+          "description": "Front height in mm."
+        },
+        "ridgeHeightMm": {
+          "type": "number",
+          "description": "Ridge height in mm."
+        },
+        "rafterCount": {
+          "type": "integer",
+          "description": "Rafter count."
+        },
+        "frontSliderSashes": {
+          "type": "integer",
+          "description": "Slider sash count."
+        },
+        "finish": {
+          "type": "string",
+          "enum": ["ral-7016", "anodized", "ral-9016", "woodgrain"],
+          "description": "Surface finish."
+        },
+        "glassType": {
+          "type": "string",
+          "enum": ["triple-vsg", "double-vsg"],
+          "description": "Glazing specification."
+        },
+        "snowZone": {
+          "type": "string",
+          "enum": ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"],
+          "description": "Czech snow zone."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "presetName",
+        "footprintShape",
+        "widthMm",
+        "depthMm",
+        "wingWidthMm",
+        "wingDepthMm",
+        "chamferWidthMm",
+        "chamferDepthMm",
+        "frontHeightMm",
+        "ridgeHeightMm",
+        "rafterCount",
+        "frontSliderSashes",
+        "finish",
+        "glassType",
+        "snowZone",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CompanyPricing": {
+      "title": "CompanyPricing",
+      "description": "Per-company cloud-stored unit pricing rates for aluminum profiles, glazing, hardware, and installation.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "aluminumRateCzkPerKg": { "type": "number" },
+        "roofGlassTripleRateCzkPerM2": { "type": "number" },
+        "roofGlassDoubleRateCzkPerM2": { "type": "number" },
+        "wallGlassTripleRateCzkPerM2": { "type": "number" },
+        "wallGlassDoubleRateCzkPerM2": { "type": "number" },
+        "sliderSashRateCzk": { "type": "number" },
+        "hardwareBaseCzk": { "type": "number" },
+        "fabricationBaseCzk": { "type": "number" },
+        "installRateCzkPerM2": { "type": "number" },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "aluminumRateCzkPerKg",
+        "roofGlassTripleRateCzkPerM2",
+        "roofGlassDoubleRateCzkPerM2",
+        "wallGlassTripleRateCzkPerM2",
+        "wallGlassDoubleRateCzkPerM2",
+        "sliderSashRateCzk",
+        "hardwareBaseCzk",
+        "fabricationBaseCzk",
+        "installRateCzkPerM2",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Per-user B2B engineer & company profile."
+    },
+    "/projects/{projectId}": {
+      "schema": {
+        "$ref": "#/entities/WinterGardenProject"
+      },
+      "description": "Cloud-persisted winter garden engineering projects owned by authenticated engineers."
+    },
+    "/presets/{presetId}": {
+      "schema": {
+        "$ref": "#/entities/CompanyPreset"
+      },
+      "description": "User-saved Cortizo engineering configuration presets."
+    },
+    "/pricing/{userId}": {
+      "schema": {
+        "$ref": "#/entities/CompanyPricing"
+      },
+      "description": "Per-company cloud unit pricing rates for commercial quotes."
+    }
+  }
+}

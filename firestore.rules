@@ -1,0 +1,281 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------------------------------------------------------
+    // Global Safety Net (Default-Deny)
+    // ---------------------------------------------------------
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---------------------------------------------------------
+    // Reusable Hardened Primitives
+    // ---------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOwnerUid(uid) {
+      return uid is string && uid.size() >= 6 && uid.size() <= 128 && uid.matches('^[a-zA-Z0-9_\\-]+$') && uid == request.auth.uid;
+    }
+
+    function isValidFootprintShape(val) {
+      return val is string && val in ['rectangle', 'l-shape', 'angled'];
+    }
+
+    function isValidFinish(val) {
+      return val is string && val in ['ral-7016', 'anodized', 'ral-9016', 'woodgrain'];
+    }
+
+    function isValidGlassType(val) {
+      return val is string && val in ['triple-vsg', 'double-vsg'];
+    }
+
+    function isValidSnowZone(val) {
+      return val is string && val in ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII'];
+    }
+
+    function isValidCurrency(val) {
+      return val is string && val in ['CZK', 'EUR'];
+    }
+
+    function isValidStatus(val) {
+      return val is string && val in ['draft', 'quoted', 'approved'];
+    }
+
+    function isValidCadDimensions(data) {
+      return data.widthMm is number && data.widthMm >= 1800 && data.widthMm <= 12000
+        && data.depthMm is number && data.depthMm >= 1200 && data.depthMm <= 6500
+        && data.wingWidthMm is number && data.wingWidthMm >= 1200 && data.wingWidthMm <= 6000
+        && data.wingDepthMm is number && data.wingDepthMm >= 1200 && data.wingDepthMm <= 5000
+        && data.chamferWidthMm is number && data.chamferWidthMm >= 400 && data.chamferWidthMm <= 3000
+        && data.chamferDepthMm is number && data.chamferDepthMm >= 400 && data.chamferDepthMm <= 3000
+        && data.frontHeightMm is number && data.frontHeightMm >= 1800 && data.frontHeightMm <= 4000
+        && data.ridgeHeightMm is number && data.ridgeHeightMm >= 2000 && data.ridgeHeightMm <= 4800
+        && data.rafterCount is int && data.rafterCount >= 2 && data.rafterCount <= 18
+        && data.frontSliderSashes is int && data.frontSliderSashes >= 2 && data.frontSliderSashes <= 6
+        && isValidFootprintShape(data.footprintShape)
+        && isValidFinish(data.finish)
+        && isValidGlassType(data.glassType)
+        && isValidSnowZone(data.snowZone);
+    }
+
+    // ---------------------------------------------------------
+    // Entity Validation Blueprints
+    // ---------------------------------------------------------
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'companyName', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'companyName', 'updatedAt'])
+        && isValidOwnerUid(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.companyName is string && data.companyName.size() <= 120
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWinterGardenProject(data) {
+      return data.keys().hasAll([
+          'ownerId', 'projectName', 'clientName', 'footprintShape',
+          'widthMm', 'depthMm', 'wingWidthMm', 'wingDepthMm',
+          'chamferWidthMm', 'chamferDepthMm', 'frontHeightMm', 'ridgeHeightMm',
+          'rafterCount', 'frontSliderSashes', 'finish', 'glassType',
+          'snowZone', 'showDimensions', 'unitMarginPercent', 'vatRatePercent',
+          'currency', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'projectName', 'clientName', 'footprintShape',
+          'widthMm', 'depthMm', 'wingWidthMm', 'wingDepthMm',
+          'chamferWidthMm', 'chamferDepthMm', 'frontHeightMm', 'ridgeHeightMm',
+          'rafterCount', 'frontSliderSashes', 'finish', 'glassType',
+          'snowZone', 'showDimensions', 'unitMarginPercent', 'vatRatePercent',
+          'currency', 'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidOwnerUid(data.ownerId)
+        && data.projectName is string && data.projectName.size() >= 1 && data.projectName.size() <= 120
+        && data.clientName is string && data.clientName.size() >= 1 && data.clientName.size() <= 120
+        && isValidCadDimensions(data)
+        && data.showDimensions is bool
+        && data.unitMarginPercent is number && data.unitMarginPercent >= 0 && data.unitMarginPercent <= 100
+        && data.vatRatePercent is number && data.vatRatePercent >= 0 && data.vatRatePercent <= 25
+        && isValidCurrency(data.currency)
+        && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyPreset(data) {
+      return data.keys().hasAll([
+          'ownerId', 'presetName', 'footprintShape',
+          'widthMm', 'depthMm', 'wingWidthMm', 'wingDepthMm',
+          'chamferWidthMm', 'chamferDepthMm', 'frontHeightMm', 'ridgeHeightMm',
+          'rafterCount', 'frontSliderSashes', 'finish', 'glassType',
+          'snowZone', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'presetName', 'footprintShape',
+          'widthMm', 'depthMm', 'wingWidthMm', 'wingDepthMm',
+          'chamferWidthMm', 'chamferDepthMm', 'frontHeightMm', 'ridgeHeightMm',
+          'rafterCount', 'frontSliderSashes', 'finish', 'glassType',
+          'snowZone', 'createdAt', 'updatedAt'
+        ])
+        && isValidOwnerUid(data.ownerId)
+        && data.presetName is string && data.presetName.size() >= 1 && data.presetName.size() <= 100
+        && isValidCadDimensions(data)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCompanyPricing(data) {
+      return data.keys().hasAll([
+          'ownerId', 'aluminumRateCzkPerKg',
+          'roofGlassTripleRateCzkPerM2', 'roofGlassDoubleRateCzkPerM2',
+          'wallGlassTripleRateCzkPerM2', 'wallGlassDoubleRateCzkPerM2',
+          'sliderSashRateCzk', 'hardwareBaseCzk',
+          'fabricationBaseCzk', 'installRateCzkPerM2', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'aluminumRateCzkPerKg',
+          'roofGlassTripleRateCzkPerM2', 'roofGlassDoubleRateCzkPerM2',
+          'wallGlassTripleRateCzkPerM2', 'wallGlassDoubleRateCzkPerM2',
+          'sliderSashRateCzk', 'hardwareBaseCzk',
+          'fabricationBaseCzk', 'installRateCzkPerM2', 'updatedAt'
+        ])
+        && isValidOwnerUid(data.ownerId)
+        && data.aluminumRateCzkPerKg is number && data.aluminumRateCzkPerKg >= 100 && data.aluminumRateCzkPerKg <= 2000
+        && data.roofGlassTripleRateCzkPerM2 is number && data.roofGlassTripleRateCzkPerM2 >= 1000 && data.roofGlassTripleRateCzkPerM2 <= 15000
+        && data.roofGlassDoubleRateCzkPerM2 is number && data.roofGlassDoubleRateCzkPerM2 >= 1000 && data.roofGlassDoubleRateCzkPerM2 <= 15000
+        && data.wallGlassTripleRateCzkPerM2 is number && data.wallGlassTripleRateCzkPerM2 >= 1000 && data.wallGlassTripleRateCzkPerM2 <= 15000
+        && data.wallGlassDoubleRateCzkPerM2 is number && data.wallGlassDoubleRateCzkPerM2 >= 1000 && data.wallGlassDoubleRateCzkPerM2 <= 15000
+        && data.sliderSashRateCzk is number && data.sliderSashRateCzk >= 1000 && data.sliderSashRateCzk <= 35000
+        && data.hardwareBaseCzk is number && data.hardwareBaseCzk >= 2000 && data.hardwareBaseCzk <= 60000
+        && data.fabricationBaseCzk is number && data.fabricationBaseCzk >= 5000 && data.fabricationBaseCzk <= 150000
+        && data.installRateCzkPerM2 is number && data.installRateCzkPerM2 >= 500 && data.installRateCzkPerM2 <= 15000
+        && data.updatedAt is timestamp;
+    }
+
+    // ---------------------------------------------------------
+    // /users/{userId} (Owner-Only, No List)
+    // ---------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'companyName', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // ---------------------------------------------------------
+    // /projects/{projectId}
+    // ---------------------------------------------------------
+    match /projects/{projectId} {
+      allow get: if isSignedIn() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(projectId)
+        && isValidWinterGardenProject(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(projectId)
+        && existing().ownerId == request.auth.uid
+        && existing().status != 'approved'
+        && isValidWinterGardenProject(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectName', 'clientName', 'footprintShape',
+            'widthMm', 'depthMm', 'wingWidthMm', 'wingDepthMm',
+            'chamferWidthMm', 'chamferDepthMm', 'frontHeightMm', 'ridgeHeightMm',
+            'rafterCount', 'frontSliderSashes', 'finish', 'glassType',
+            'snowZone', 'showDimensions', 'unitMarginPercent', 'vatRatePercent',
+            'currency', 'updatedAt'
+          ])
+          || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        );
+      allow delete: if isVerifiedUser() && isValidId(projectId) && existing().ownerId == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // /presets/{presetId}
+    // ---------------------------------------------------------
+    match /presets/{presetId} {
+      allow get: if isSignedIn() && isValidId(presetId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(presetId)
+        && isValidCompanyPreset(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(presetId)
+        && existing().ownerId == request.auth.uid
+        && isValidCompanyPreset(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'presetName', 'footprintShape',
+          'widthMm', 'depthMm', 'wingWidthMm', 'wingDepthMm',
+          'chamferWidthMm', 'chamferDepthMm', 'frontHeightMm', 'ridgeHeightMm',
+          'rafterCount', 'frontSliderSashes', 'finish', 'glassType',
+          'snowZone', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() && isValidId(presetId) && existing().ownerId == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------
+    // /pricing/{userId} (Owner-Only Company Pricing Table)
+    // ---------------------------------------------------------
+    match /pricing/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidCompanyPricing(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidCompanyPricing(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'aluminumRateCzkPerKg',
+          'roofGlassTripleRateCzkPerM2', 'roofGlassDoubleRateCzkPerM2',
+          'wallGlassTripleRateCzkPerM2', 'wallGlassDoubleRateCzkPerM2',
+          'sliderSashRateCzk', 'hardwareBaseCzk',
+          'fabricationBaseCzk', 'installRateCzkPerM2', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+  }
+}
